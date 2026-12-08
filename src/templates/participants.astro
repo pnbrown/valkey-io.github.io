@@ -1,0 +1,38 @@
+---
+// Port of templates/participants.html (extends fullwidth.html)
+import Base from '../layouts/Base.astro';
+import type { Page } from '../lib/content';
+import { loadParticipants, md } from '../lib/home-data';
+interface Props { page: Page }
+const { page } = Astro.props;
+const participants = loadParticipants(true);
+---
+
+<Base page={page}>
+  <div class="styled-title">
+    <h1>{page.title}</h1>
+  </div>
+  <div class="width-limiter">
+    <main class="container">
+<div class="participant-list">
+  {participants.map((p) => (
+    <div class={`participant-${p.name.toLowerCase()}`}>
+      <a href={p.link} class="participant-brand">
+        <img src={p.image?.path} alt={p.image?.alt} />
+      </a>
+      <div class="participant-info">
+        {p.offering && (
+          <>
+            <h3>Valkey offering:</h3>
+            <Fragment set:html={md(p.offering)} />
+          </>
+        )}
+        <h3>About the organization:</h3>
+        <Fragment set:html={md(p.company)} />
+      </div>
+    </div>
+  ))}
+</div>
+    </main>
+  </div>
+</Base>

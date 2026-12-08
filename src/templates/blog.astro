@@ -1,0 +1,109 @@
+---
+// Port of templates/blog.html: lead card, type pills and the list of every post.
+import Base from '../layouts/Base.astro';
+import BlogMedia from '../components/BlogMedia.astro';
+import BlogByline from '../components/BlogByline.astro';
+import BlogType from '../components/BlogType.astro';
+import { permalink, type Page } from '../lib/content';
+import { getBlogPosts, pickLead, blogTypeOf, blogTypeTerms, rawDate, fmtShort } from '../lib/blog';
+interface Props { page: Page }
+const { page } = Astro.props;
+const posts = await getBlogPosts();
+const { featured, lead } = pickLead(posts);
+const leadTypes = blogTypeOf(lead);
+const terms = await blogTypeTerms();
+---
+<Base page={page}>
+  <h1 class="sr-only">{page.title}</h1>
+  <div class="community-home-canvas">
+  <div class="blog-landing">
+    <a class="blog-lead" href={permalink(lead.url)}>
+      <BlogMedia post={lead} width={1200} height={675} />
+      <div class="blog-lead-body">
+        <p class="blog-lead-kicker">
+          <span class="blog-eyebrow">{featured ? 'Featured' : 'Latest'}</span>
+          {leadTypes.length > 0 && <BlogType name={leadTypes[0]} />}
+        </p>
+        <h2 class="blog-lead-title" set:html={lead.title}></h2>
+        <p class="blog-lead-description" set:html={lead.description ?? ''}></p>
+        <BlogByline post={lead} />
+      </div>
+    </a>
+
+    <section class="blog-all" aria-labelledby="blog-all-heading">
+      <h2 class="sr-only" id="blog-all-heading">All posts</h2>
+      {terms.length > 0 && (
+        <div class="blog-filter" role="group" aria-label="Filter posts by type" hidden>
+          <button type="button" data-type="All" aria-pressed="true">All</button>
+          {terms.map((t) => <button type="button" data-type={t} aria-pressed="false"><BlogType name={t} /></button>)}
+        </div>
+      )}
+
+      <ul class="blog-list">
+        {posts.map((post, i) => {
+          const types = blogTypeOf(post);
+          const raw = rawDate(post);
+          return (
+            <li data-type={types[0]} data-lead={i === 0 && post.url === lead.url ? '' : undefined}>
+              <a class="blog-row" href={permalink(post.url)}>
+                <div class="blog-row-text">
+                  <h3 class="blog-row-title" set:html={post.title}></h3>
+                  <p class="blog-row-description" set:html={post.description ?? ''}></p>
+                </div>
+                <BlogByline post={post} date={false} />
+                <span class="blog-row-type">{types.length > 0 && <BlogType name={types[0]} />}</span>
+                <time class="blog-row-date" datetime={raw}>{fmtShort(raw)}</time>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+      <p class="blog-no-results" hidden>No posts match this filter.</p>
+      <script is:inline>
+      // Type pills, with the chosen type kept in the URL hash (/blog/#How-to).
+      // Not deferred to DOMContentLoaded on purpose: it runs as soon as the
+      // pills and list above are parsed, so they are filtered before the page
+      // first paints and the list does not jump. Without JavaScript the pills
+      // stay hidden and every post is listed.
+      {
+        const filter = document.querySelector('.blog-filter');
+        const chips = filter ? filter.querySelectorAll('button') : [];
+        const items = document.querySelectorAll('.blog-list > li');
+        const noResults = document.querySelector('.blog-no-results');
+        let type = 'All';
+
+        const render = function() {
+          let matched = 0;
+          items.forEach(function(li) {
+            const match = type === 'All' ? !li.hasAttribute('data-lead') : li.getAttribute('data-type') === type;
+            li.hidden = !match;
+            if (match) matched++;
+          });
+          chips.forEach(function(chip) {
+            chip.setAttribute('aria-pressed', String(chip.getAttribute('data-type') === type));
+          });
+          noResults.hidden = matched > 0;
+        };
+
+        if (filter) {
+          filter.hidden = false;
+          // A malformed hash (/blog/#%) keeps "All".
+          try {
+            const initial = decodeURIComponent(location.hash.slice(1));
+            if (Array.prototype.some.call(chips, function(c) { return c.getAttribute('data-type') === initial; })) type = initial;
+          } catch (e) {}
+          filter.addEventListener('click', function(event) {
+            const chip = event.target.closest('button');
+            if (!chip) return;
+            type = chip.getAttribute('data-type');
+            render();
+            history.replaceState(null, '', type === 'All' ? location.pathname + location.search : '#' + encodeURIComponent(type));
+          });
+        }
+        render();
+      }
+      </script>
+    </section>
+  </div>
+  </div>
+</Base>

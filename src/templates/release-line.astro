@@ -1,0 +1,65 @@
+---
+// Port of templates/release-line.html
+import DownloadLayout from '../components/DownloadLayout.astro';
+import ReleaseInfo from '../components/ReleaseInfo.astro';
+import { permalink, type Page } from '../lib/content';
+import { getReleasePages, isPrerelease, lineOf, longDate, newestFirst } from '../lib/releases';
+interface Props { page: Page }
+const { page } = Astro.props;
+const line: string = String(page.extra.version);
+
+// Every release on this line, newest first, stable and pre-release kept apart.
+const onLine = newestFirst(await getReleasePages()).filter((r) => lineOf(r.extra.tag) === line);
+const prereleases = onLine.filter((r) => isPrerelease(r.extra.tag));
+let lineReleases = onLine.filter((r) => !isPrerelease(r.extra.tag));
+// A line page is written before its first release ships, so it has to render with nothing to download
+// yet, then with only release candidates, and finally with the stable releases that supersede them.
+const prereleaseOnly = lineReleases.length === 0;
+if (prereleaseOnly) lineReleases = prereleases;
+const latest = lineReleases[0];
+const hasBody = !!page.entry.body?.trim();
+---
+
+<DownloadLayout page={page}>
+  <h1 class="docs-page-title">Download Valkey {line}</h1>
+
+  {prereleaseOnly && (
+    <div class="release-prerelease-notice">
+      {latest ? (
+        <><strong>Valkey {line} has no stable release yet.</strong> What follows
+        describes a release candidate. Commands, configuration, and behaviour can
+        change before the stable release, and release candidates are not supported
+        for production use.</>
+      ) : (
+        <><strong>Valkey {line} has not been released yet.</strong> What follows
+        describes work in progress, and can change before the first release.</>
+      )}
+    </div>
+  )}
+
+  {hasBody && (
+    <>
+      <h2>Major features in {line}:</h2>
+      <div class="release-highlights"><slot /></div>
+      {page.extra.blog_url && <a href={page.extra.blog_url} class="link-readmore">{page.extra.blog_text}</a>}
+      <hr class="release-rule" />
+    </>
+  )}
+
+  {latest && (
+    <>
+      <h2>Get {latest.extra.tag}</h2>
+      <ReleaseInfo date={latest.date!} release={latest.extra} notice={false} />
+
+      <h2>All {line} releases</h2>
+      <ul class="list-links-small release-links">
+        {lineReleases.map((r) => (
+          <li>
+            <a href={permalink(r.url)}>Valkey {r.extra.tag}</a>
+            <small>Released {longDate(r.date!)}</small>
+          </li>
+        ))}
+      </ul>
+    </>
+  )}
+</DownloadLayout>

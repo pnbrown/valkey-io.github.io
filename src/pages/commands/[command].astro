@@ -1,0 +1,13 @@
+---
+// One page per file in valkey-doc/commands (replaces the generated Zola stubs in content/commands).
+import { getCollection } from 'astro:content';
+import CommandPage from '../../templates/command-page.astro';
+
+export async function getStaticPaths() {
+  const commands = await getCollection('commands');
+  return commands.map((c) => ({ params: { command: c.id }, props: { slug: c.id } }));
+}
+const { slug } = Astro.props;
+---
+
+<CommandPage slug={slug} />

@@ -92,6 +92,13 @@
         const translateX = -currentSlide * slideWidth;
         track.style.transform = `translateX(${translateX}px)`;
         updateDots();
+        // Only the cards on the visible slide can take keyboard focus or be read out.
+        const perSlide = getCardsPerSlide();
+        cards.forEach((card, i) => {
+            const visible = Math.floor(i / perSlide) === currentSlide;
+            card.tabIndex = visible ? 0 : -1;
+            card.setAttribute('aria-hidden', visible ? 'false' : 'true');
+        });
     }
     
     /**
@@ -147,6 +154,18 @@
         carousel.addEventListener('mouseleave', () => {
             startAutoScroll();
         });
+
+        // Pause while a card has keyboard focus, so the focused card does not slide away
+        carousel.addEventListener('focusin', () => {
+            if (autoScrollInterval) {
+                clearInterval(autoScrollInterval);
+                autoScrollInterval = null;
+            }
+        });
+
+        carousel.addEventListener('focusout', (e) => {
+            if (!carousel.contains(e.relatedTarget) && !autoScrollInterval) startAutoScroll();
+        });
         
         // Handle window resize with debouncing
         window.addEventListener('resize', () => {
@@ -197,6 +216,7 @@
         
         // Setup carousel functionality
         updateDotsForScreenSize();
+        updateCarousel();
         setupKeyboardSupport();
         setupEventListeners();
         startAutoScroll();

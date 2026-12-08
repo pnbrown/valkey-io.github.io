@@ -1,0 +1,13 @@
+---
+// One page per file in valkey-doc/topics (replaces the generated Zola stubs in content/topics).
+import { getCollection } from 'astro:content';
+import DocsPage from '../../templates/docs-page.astro';
+
+export async function getStaticPaths() {
+  const topics = await getCollection('topics');
+  return topics.filter((t) => t.id !== 'index').map((t) => ({ params: { topic: t.id }, props: { slug: t.id } }));
+}
+const { slug } = Astro.props;
+---
+
+<DocsPage slug={slug} />

@@ -1,0 +1,65 @@
+---
+// Port of nav_menu_item (+ nav_command_list): one menu link to a topic, with a toggle for its commands.
+import { topicTitle, type MenuCommand } from '../lib/docs-nav';
+import { navBadges } from '../lib/paths.mjs';
+interface Props {
+  slug: string;
+  title: string;
+  source: string;
+  current: string;
+  related: string;
+  commands?: MenuCommand[];
+  currentCommand?: string;
+  label?: string;
+}
+const { slug, title, source, current, related, commands = [], currentCommand = '', label = '' } = Astro.props;
+const badge = (navBadges as Record<string, string>)[source] ?? '';
+const text = await topicTitle(slug, title);
+const listLabel = (label || text).trim() + ' commands';
+---
+
+{
+  commands.length > 0 && slug === current ? (
+    <li>
+      <details class="docs-menu-current-topic" open>
+        <summary class="docs-menu-current" aria-current="page">
+          <span>
+            {text}
+            {badge && <Fragment> <span class="docs-menu-badge">{badge}</span></Fragment>}
+          </span>
+        </summary>
+        <ul class="docs-menu-commands" aria-label={listLabel}>
+          {commands.map((c) => (
+            <li>
+              <a href={`/commands/${c.slug}/`}>{c.name}</a>
+            </li>
+          ))}
+        </ul>
+      </details>
+    </li>
+  ) : (
+    <li class={commands.length > 0 ? 'docs-menu-has-commands' : undefined}>
+      <a
+        href={`/topics/${slug}/`}
+        class={slug === current ? 'docs-menu-current' : slug === related ? 'docs-menu-related' : undefined}
+        aria-current={slug === current ? 'page' : undefined}
+      >{text}{badge && <Fragment> <span class="docs-menu-badge">{badge}</span></Fragment>}</a>
+      {commands.length > 0 && (
+        <details class="docs-menu-commands-toggle" open={slug === related}>
+          <summary>
+            <span class="sr-only">{listLabel}</span>
+          </summary>
+          <ul class="docs-menu-commands" aria-label={listLabel}>
+            {commands.map((c) => (
+              <li>
+                <a href={`/commands/${c.slug}/`} class={c.slug === currentCommand ? 'docs-menu-current' : undefined} aria-current={c.slug === currentCommand ? 'page' : undefined}>
+                  {c.name}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </li>
+  )
+}

@@ -3,4 +3,6 @@
 /content/events/     @valkey-io/content-creators
 /content/community/  @valkey-io/content-creators
 /content/authors/    @valkey-io/content-creators
-/templates/    @stockholmux
+/src/templates/    @stockholmux
+/src/layouts/      @stockholmux
+/src/components/   @stockholmux

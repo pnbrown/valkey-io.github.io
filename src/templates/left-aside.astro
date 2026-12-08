@@ -1,0 +1,38 @@
+---
+// Port of templates/left-aside.html. Zola blocks become named slots:
+// subhead_content, breadcrumbs, main_content, related_content. Extra props go to Base.
+import Base from '../layouts/Base.astro';
+const baseProps = Astro.props;
+---
+
+<Base {...baseProps}>
+<slot name="subhead_content" />
+<div class="left-aside-bg">
+    <div class="left-aside">
+        <main>
+            <slot name="breadcrumbs" />
+            <div class="main-inner">
+                <slot name="main_content" />
+            </div>
+        </main>
+        <aside class="docs-aside">
+            <details class="docs-sidebar" open>
+                <summary>Documentation menu</summary>
+                <slot name="related_content" />
+            </details>
+            <script is:inline>
+            // Wide screens always show the menu. Narrow screens start with the
+            // menu closed.
+            (function () {
+                var sidebar = document.querySelector('.docs-sidebar');
+                var wide = window.matchMedia('(min-width: 1024px)');
+                sidebar.open = wide.matches;
+                wide.addEventListener('change', function () {
+                    sidebar.open = wide.matches;
+                });
+            })();
+            </script>
+        </aside>
+    </div>
+</div>
+</Base>

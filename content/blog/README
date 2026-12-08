@@ -41,7 +41,7 @@ featured_image = "/assets/media/featured/random-01.webp"
 
 ### Post types
 
-The `blog_type` taxonomy is defined in `config.toml`. Current values:
+Current `blog_type` values:
 
 - `Technical Deep Dive` — In-depth technical content
 - `Announcements` — Releases, new features, project news
@@ -49,7 +49,7 @@ The `blog_type` taxonomy is defined in `config.toml`. Current values:
 - `How-to` — Tutorials and guides
 - `Events` — Event recaps and announcements
 
-To add a new type, add a post using it and update `sass/_valkey.scss` (badge color) and this README.
+To add a new type, add a post using it and update `src/styles/_valkey.scss` (badge color) and this README.
 
 ## Review process
 

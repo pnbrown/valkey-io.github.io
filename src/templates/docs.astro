@@ -1,0 +1,49 @@
+---
+// Port of templates/docs.html: the /topics/ landing page and alphabetical topic index.
+import { getCollection } from 'astro:content';
+import DocsLeftAside from '../components/DocsLeftAside.astro';
+import DocsMenu from '../components/DocsMenu.astro';
+import { escapeHtml } from '../lib/docs-links';
+import type { Page } from '../lib/content';
+interface Props { page: Page }
+const { page } = Astro.props;
+
+const all = await getCollection('topics');
+const index = all.find((e) => e.id === 'index');
+const topics = all
+  .filter((e) => e.id !== 'index' && e.data.hasFrontmatter)
+  .map((e) => ({
+    title: String(e.data.title ?? ''),
+    path: `/topics/${e.id}/`,
+    // escape_html, then control characters become spaces
+    description: escapeHtml(e.data.description ?? '').replace(/[\u0000-\u001F]/g, ' '),
+  }))
+  .sort((a, b) => (a.title < b.title ? -1 : a.title > b.title ? 1 : 0));
+---
+
+<DocsLeftAside page={page}>
+  <nav class="breadcrumbs" aria-label="Breadcrumb" slot="breadcrumbs">
+    <ul class="breadcrumb-list">
+      <li class="breadcrumb-item breadcrumb-current" aria-current="page">Topics</li>
+    </ul>
+  </nav>
+
+  {all.filter((e) => e.id !== 'index').length === 0 && <strong>No docs pages found.</strong>}
+  {index?.rendered && <Fragment set:html={index.rendered.html} />}
+
+  <h2>Alphabetical index</h2>
+  <ul class="topic-list">
+    {
+      topics.map((topic) => (
+        <li>
+          <a href={topic.path}>
+            {topic.title}
+            <span class="topic-description" set:html={topic.description} />
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+
+  <DocsMenu slot="related" />
+</DocsLeftAside>

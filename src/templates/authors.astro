@@ -1,0 +1,13 @@
+---
+// Port of templates/authors.html
+import Base from '../layouts/Base.astro';
+import { getSectionPages, permalink, type Page } from '../lib/content';
+interface Props { page: Page }
+const { page } = Astro.props;
+const authors = await getSectionPages(page.url);
+---
+<Base page={page}>
+  <ul>
+    {authors.map((a) => <li><a href={permalink(a.url)}>{a.title}</a></li>)}
+  </ul>
+</Base>

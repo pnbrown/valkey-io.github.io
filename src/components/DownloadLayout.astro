@@ -1,0 +1,43 @@
+---
+// Port of templates/download-layout.html (which extends left-aside.html).
+import Base from '../layouts/Base.astro';
+import DownloadMenu from './DownloadMenu.astro';
+import type { Page } from '../lib/content';
+import { lineOf } from '../lib/releases';
+interface Props { page: Page }
+const { page } = Astro.props;
+// The release line of a line page (extra.version) or a release page (extra.tag).
+let line = '';
+if (page.extra?.version) line = String(page.extra.version);
+else if (page.extra?.tag) line = lineOf(page.extra.tag);
+---
+
+<Base page={page}>
+  <div class="left-aside-bg">
+    <div class="left-aside">
+      <main>
+        <div class="main-inner">
+          <slot />
+        </div>
+      </main>
+      <aside class="docs-aside">
+        <details class="docs-sidebar" open>
+          <summary>Documentation menu</summary>
+          <DownloadMenu path={page.url} line={line} />
+        </details>
+        <script is:inline>
+          // Wide screens always show the menu. Narrow screens start with the
+          // menu closed.
+          (function () {
+            var sidebar = document.querySelector('.docs-sidebar');
+            var wide = window.matchMedia('(min-width: 1024px)');
+            sidebar.open = wide.matches;
+            wide.addEventListener('change', function () {
+              sidebar.open = wide.matches;
+            });
+          })();
+        </script>
+      </aside>
+    </div>
+  </div>
+</Base>

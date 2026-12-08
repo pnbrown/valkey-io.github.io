@@ -1,0 +1,6 @@
+---
+// Port of macros/blog.html `blog_type`: the type, with a dot in the type's badge colour.
+interface Props { name: string }
+const { name } = Astro.props;
+---
+<span class="blog-type" data-type={name}>{name}</span>

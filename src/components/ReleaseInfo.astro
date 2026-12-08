@@ -1,0 +1,72 @@
+---
+// Port of the release_info component in templates/macros/release.html.
+import { isoDate, isPrerelease } from '../lib/releases';
+interface Props { date: Date; release: Record<string, any>; notice?: boolean }
+const { date, release, notice = true } = Astro.props;
+const registries: any[] = release.container_registry ?? [];
+const packages: any[] = release.packages ?? [];
+const artifacts: any[] = release.artifacts ?? [];
+---
+
+{notice && isPrerelease(release.tag) && (
+  <div class="release-prerelease-notice">
+    <strong>{release.tag} is a release candidate, not a stable release.</strong>
+    Commands, configuration, and behaviour can change between a release candidate
+    and the stable release it leads to. Release candidates are not supported for
+    production use.
+  </div>
+)}
+<p class="release-meta">
+  <strong>Release Date:</strong> {isoDate(date)}<br />
+  <strong>GitHub Release:</strong> <a href={`https://github.com/valkey-io/valkey/releases/tag/${release.tag}`}>{release.tag}</a>
+</p>
+<hr />
+
+{registries.map((registry) => (
+  <>
+    <h4>{registry.name} <small>(<a href={registry.link}>{registry.id}</a>)</small></h4>
+    <p>Tags:</p>
+    <ul>
+      {(registry.tags ?? []).map((tag: string) => <li><code>{registry.id}:{tag}</code></li>)}
+    </ul>
+    <p>Example:</p>
+    <div class="copy-code">
+      <pre><code>docker run --rm {registry.id}:{(registry.tags ?? [])[0]}</code></pre>
+      <button type="button" class="copy-code-button" aria-label="Copy command to clipboard" title="Copy">
+        <svg class="copy-code-icon copy-code-icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+        </svg>
+        <svg class="copy-code-icon copy-code-icon-done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="20 6 9 17 4 12" />
+        </svg>
+      </button>
+      <span class="copy-code-status sr-only" role="status"></span>
+    </div>
+    <hr />
+  </>
+))}
+{packages.length > 0 && (
+  <>
+    <h4>Package Managers</h4>
+    {packages.map((pm) => (
+      <>
+        <h5>{pm.name}:</h5>
+        Package Name:{' '}
+        {pm.url ? <a href={pm.url}>{pm.id}</a> : pm.id}
+      </>
+    ))}
+  </>
+)}
+
+<h4>Binary Artifacts</h4>
+{artifacts.map((artifact) =>
+  (artifact.arch ?? []).map((arch: string) => {
+    const fname = `${release.artifact_source ?? ''}${release.artifact_fname ?? ''}-${release.tag}-${artifact.distro}-${arch}.tar.gz`;
+    return (
+      <>
+        <a href={fname}>{arch} / {artifact.distro}</a> <small>(<a href={`${fname}.sha256`}>sha256</a>)</small><br />
+      </>
+    );
+  })
+)}

@@ -1,0 +1,122 @@
+---
+// Port of templates/libraries.html. One template serves /clients/ and /integrations/ (extra.kind).
+// Data is read from _data/libraries/ via fs so build/validate-libraries.py keeps working unchanged.
+import fs from 'node:fs';
+import path from 'node:path';
+import { parse as parseToml } from 'smol-toml';
+import Base from '../layouts/Base.astro';
+import LibraryCard from '../components/LibraryCard.astro';
+import CatalogToolbar from '../components/CatalogToolbar.astro';
+import CatalogEmptyState from '../components/CatalogEmptyState.astro';
+import CatalogFooterCta from '../components/CatalogFooterCta.astro';
+import CatalogNoscript from '../components/CatalogNoscript.astro';
+import type { Page } from '../lib/content';
+
+interface Props { page: Page }
+const { page } = Astro.props;
+const kind: 'clients' | 'integrations' = page.extra.kind ?? 'clients';
+
+const DATA = path.resolve(process.cwd(), '_data');
+const readJson = (rel: string) => JSON.parse(fs.readFileSync(path.join(DATA, 'libraries', rel), 'utf8'));
+const manifest = readJson('manifest.json');
+const meta = readJson('metadata.json');
+const langColors: Record<string, any> = parseToml(fs.readFileSync(path.join(DATA, 'lang_colors.toml'), 'utf8'));
+const clients: any[] = manifest.clients.map(readJson);
+const integrations: any[] = manifest.integrations.map(readJson);
+const features: { key: string; label: string; definition: string }[] = meta.featureDescriptions;
+
+// A feature every client supports, or none does, doesn't tell clients apart: leave it off cards and legend.
+const suppressed = features
+  .filter((f) => {
+    const n = clients.filter((e) => e.features?.[f.key]).length;
+    return clients.length > 0 && (n === clients.length || n === 0);
+  })
+  .map((f) => f.key);
+
+const languages: string[] = [];
+for (const e of clients) { const l = e.language ?? ''; if (l !== '' && !languages.includes(l)) languages.push(l); }
+
+const tagsOf = (e: any): string[] => {
+  const out: string[] = [];
+  if (Array.isArray(e.tags)) for (const t of e.tags) { const v = String(t).trim(); if (v && !out.includes(v)) out.push(v); }
+  return out;
+};
+const tags: string[] = [];
+for (const e of integrations) for (const v of tagsOf(e)) if (!tags.includes(v)) tags.push(v);
+
+const entries = kind === 'clients' ? clients : integrations;
+---
+
+<Base page={page}>
+  <script is:inline>document.documentElement.classList.add('js');</script>
+
+  <div class="catalog" data-catalog-root data-page="libraries">
+    {kind === 'clients' ? (
+      <header class="catalog-header">
+        <h1 class="catalog-title">Clients</h1>
+        <p class="catalog-lede">Client libraries and tools used for connecting to Valkey. Anything that speaks the Redis 7.2 wire protocol works with Valkey 7.2 and later, so most existing clients need no changes to migrate.</p>
+        <p class="catalog-crosslink">See also: <a href="/integrations/">Integrations</a></p>
+      </header>
+    ) : (
+      <header class="catalog-header">
+        <h1 class="catalog-title">Integrations</h1>
+        <p class="catalog-lede">Frameworks, job queues, AI libraries, and operations tools that work with Valkey.</p>
+        <p class="catalog-crosslink">See also: <a href="/clients/">Clients</a></p>
+      </header>
+    )}
+
+    <CatalogToolbar search_placeholder={`Search ${kind}…`} />
+
+    <div class="sr-only" role="status" data-result-count data-noun={kind} data-noun-one={kind === 'clients' ? 'client' : 'integration'}></div>
+
+    {kind === 'clients' ? (
+      <div class="filterbar" data-facet="language" data-select="multi">
+        <span class="filterbar-label">Language</span>
+        <div class="pills">
+          <button type="button" class="filter-pill" data-value="__all__" aria-pressed="true">All</button>
+          {languages.map((v) => (
+            <button type="button" class="filter-pill" data-value={v} aria-pressed="false">
+              {v} <span class="pill-count" data-count>{clients.filter((e) => e.language === v).length}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    ) : (
+      <div class="filterbar" data-facet="tags" data-select="multi">
+        <span class="filterbar-label">Category</span>
+        <div class="pills">
+          <button type="button" class="filter-pill" data-value="__all__" aria-pressed="true">All</button>
+          {tags.map((v) => (
+            <button type="button" class="filter-pill" data-value={v} aria-pressed="false">
+              {v} <span class="pill-count" data-count>{integrations.filter((e) => Array.isArray(e.tags) && e.tags.includes(v)).length}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    )}
+
+    <section class="catalog-grid" data-catalog>
+      {entries.map((entry) => <LibraryCard kind={kind} entry={entry} features={features} suppressed={suppressed} langColors={langColors} />)}
+      <CatalogEmptyState noun={kind} />
+    </section>
+
+    {kind === 'clients' && (
+      <section class="legend" data-legend aria-label="Feature definitions">
+        <h2 class="legend-title">Feature definitions</h2>
+        <dl class="legend-list">
+          {features.filter((f) => !suppressed.includes(f.key)).map((f) => (
+            <div class="legend-item" data-feature={f.key}>
+              <dt class="legend-term">{f.label}</dt>
+              <dd class="legend-def">{f.definition}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    )}
+
+    <CatalogFooterCta cta_text="Add your library" />
+  </div>
+
+  <CatalogNoscript noscript_noun="library" />
+  <script is:inline defer src="/assets/js/libraries.js"></script>
+</Base>

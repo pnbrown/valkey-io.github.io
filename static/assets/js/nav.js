@@ -2,7 +2,9 @@
 window.toggleHeaderMenu = function() {
     const nav = document.querySelector('.header nav');
     if (nav) {
-        nav.classList.toggle('active');
+        const open = nav.classList.toggle('active');
+        const button = document.querySelector('.header .btn-menu');
+        if (button) button.setAttribute('aria-expanded', open ? 'true' : 'false');
     }
 };
 

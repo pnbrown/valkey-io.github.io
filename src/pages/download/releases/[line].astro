@@ -1,0 +1,21 @@
+---
+// /download/releases/v9-0-x/ forwards to the newest release of that line (issue #428), so docs and posts can
+// link to "the latest 9.0 patch" without being edited at every release. A line with only release candidates
+// forwards to its newest candidate.
+import { getReleasePages, lineOf, newerFirst } from '../../../lib/releases';
+
+export async function getStaticPaths() {
+  const releases = (await getReleasePages()).filter((p) => p.extra.tag);
+  const lines = new Map<string, { tag: string; url: string }[]>();
+  for (const p of releases) {
+    const line = lineOf(p.extra.tag);
+    lines.set(line, [...(lines.get(line) ?? []), { tag: String(p.extra.tag), url: p.url }]);
+  }
+  return [...lines].map(([line, list]) => ({
+    params: { line: `v${line.replace('.', '-')}-x` },
+    props: { target: list.sort((a, b) => newerFirst(a.tag, b.tag))[0].url },
+  }));
+}
+
+return Astro.redirect(Astro.props.target);
+---

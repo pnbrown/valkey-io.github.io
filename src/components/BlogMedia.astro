@@ -1,0 +1,13 @@
+---
+// Port of macros/blog.html `blog_media`: featured image cut to width x height (fill, webp q80).
+import type { Page } from '../lib/content';
+import { featuredImageFile, resizedUrl } from '../lib/blog';
+interface Props { post: Page; width: number; height: number }
+const { post, width, height } = Astro.props;
+let src: string = post.extra.featured_image ?? '';
+if (src && !src.includes('.svg')) {
+  const file = featuredImageFile(post);
+  if (file) src = resizedUrl({ file, width, height });
+}
+---
+<div class={`blog-media${src ? '' : ' blog-media-empty'}`}>{src && <img src={src} alt="" width={width} height={height} decoding="async" />}</div>

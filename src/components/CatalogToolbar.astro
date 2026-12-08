@@ -1,0 +1,35 @@
+---
+// Port of templates/macros/catalog.html: catalog.toolbar
+interface Props { search_placeholder: string }
+const { search_placeholder } = Astro.props;
+---
+
+<div class="toolbar" data-toolbar>
+  <div class="field field-search">
+    <label for="catalog-q">Search</label>
+    <span class="search-wrap">
+      <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <input id="catalog-q" type="search" class="search-input" data-search-input placeholder={search_placeholder} autocomplete="off" aria-label="Search" />
+    </span>
+  </div>
+  <div class="field field-toggle">
+    <span class="toggle-label" aria-hidden="true">Valkey</span>
+    <button type="button" class="fp-toggle" data-first-party-toggle role="switch" aria-checked="false">
+      <span class="fp-toggle-track" aria-hidden="true"><span class="fp-toggle-thumb"></span></span>
+      <span class="fp-toggle-text">Maintained by Valkey</span>
+    </button>
+  </div>
+  <div class="field field-sort">
+    <label id="catalog-sort-label">Sort</label>
+    <button type="button" id="catalog-sort" class="sort-control" data-sort-control aria-labelledby="catalog-sort-label catalog-sort-text">
+      <span class="sort-control-text" id="catalog-sort-text" data-sort-text>Name A–Z</span>
+      <svg class="sort-control-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M7 4v16"></path><path d="M4 8l3-4 3 4"></path>
+        <path d="M13 6h7"></path><path d="M13 12h5"></path><path d="M13 18h3"></path>
+      </svg>
+    </button>
+  </div>
+</div>

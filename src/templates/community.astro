@@ -1,0 +1,32 @@
+---
+// Port of templates/community.html (sub-pages of /community/). Default slot = rendered Markdown body.
+import Base from '../layouts/Base.astro';
+import type { Page } from '../lib/content';
+interface Props { page: Page }
+const { page } = Astro.props;
+const cards: any[] = page.extra.cards ?? [];
+---
+
+<Base page={page}>
+  <div class="community-section">
+    <div class="community-header">
+      <slot />
+    </div>
+    {cards.length > 0 && (
+      <div class="community-card-grid">
+        {cards.map((card) => (
+          <div class="community-card">
+            <img src={`/img/${card.icon}`} alt={card.title} class="community-card-icon" />
+            <h3>{card.title}</h3>
+            <p>{card.description}</p>
+            <div class="community-card-actions">
+              {card.links.map((link: any) => (
+                <a href={link.url} class="btn" target={link.url.startsWith('http') ? '_blank' : undefined} rel={link.url.startsWith('http') ? 'noopener' : undefined}>{link.text}</a>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    )}
+  </div>
+</Base>

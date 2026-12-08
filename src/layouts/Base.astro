@@ -1,0 +1,276 @@
+---
+// Port of templates/default.html + templates/includes/head.html
+import '../styles/styles.scss';
+import type { Page } from '../lib/content';
+import { SITE_URL, getPage } from '../lib/content';
+import EmailList from '../components/EmailList.astro';
+import { banner } from '../lib/site-config.mjs';
+import { md } from '../lib/home-data';
+
+interface Props {
+  page?: Page;
+  /** Title shown after "Valkey · " (defaults to page.title) */
+  title?: string;
+  description?: string;
+  bodyClass?: string;
+  sectionId?: string;
+  /** Docs page title (front matter of a valkey-doc topic) */
+  frontmatterTitle?: string;
+  /** Command name for command pages */
+  commandTitle?: string;
+  ogImage?: string;
+  /** Canonical URL path for og:url (e.g. "/blog/foo/") */
+  url?: string;
+  headExtra?: string;
+  customMeta?: string;
+  /** true for blog posts: adds article meta */
+  article?: boolean;
+}
+const { page, commandTitle, frontmatterTitle } = Astro.props;
+const title = Astro.props.title ?? page?.title;
+const description = Astro.props.description ?? page?.description;
+const extra = page?.extra ?? {};
+const url = Astro.props.url ?? page?.url;
+const bodyClass = Astro.props.bodyClass ?? extra.body_class;
+// Zola's templates only read `page.extra.sectionid`, which is undefined for section pages (_index.md)
+const sectionId = Astro.props.sectionId ?? (page?.isSection ? undefined : extra.sectionid);
+const ogImage = Astro.props.ogImage ?? extra.og_image ?? extra.featured_image ?? '/img/valkey-logo-og.png';
+const siteTitle = commandTitle
+  ? `Valkey Command · ${commandTitle}`
+  : frontmatterTitle
+    ? `Valkey Documentation · ${frontmatterTitle}`
+    : title
+      ? `Valkey · ${title}`
+      : 'Valkey';
+const ogTitle = commandTitle
+  ? `Valkey Command: ${commandTitle}`
+  : frontmatterTitle
+    ? `Valkey Documentation: ${frontmatterTitle}`
+    : title
+      ? `Valkey: ${title}`
+      : 'Valkey';
+const isArticle = Astro.props.article ?? (page?.id.startsWith("blog/") === true && !page.isSection);
+const authors: string[] = [];
+if (isArticle && page?.data.authors) {
+  for (const a of page.data.authors) authors.push((await getPage(`authors/${a}`))?.title ?? a);
+}
+const blogType = page?.data.taxonomies?.blog_type?.[0];
+const baseUrl = SITE_URL; // PR previews can override with the SITE_URL env var in astro.config.mjs
+const previewMatch = /^https:\/\/pr-(\d+)--valkey-preview\.netlify\.app/.exec(Astro.site?.href ?? '');
+const bannerHtml = banner ? md(banner) : '';
+const iso = (d?: Date) => d?.toISOString().replace(/\.\d+Z$/, '+00:00');
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="ROBOTS" content="ALL" />
+    <meta name="MSSmartTagsPreventParsing" content="true" />
+    <meta name="Copyright" content="" />
+    <meta name="keywords" content="open-source, valkey" />
+    <meta property="og:image" content={`${baseUrl}${ogImage}`} />
+    {Astro.props.customMeta && <Fragment set:html={Astro.props.customMeta} />}
+    {extra.custom_meta && <Fragment set:html={extra.custom_meta} />}
+    {description && <meta name="description" content={description} />}
+
+    <link rel="apple-touch-icon" sizes="180x180" href="/img/favicon/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/img/favicon/favicon-16x16.png" />
+    <link rel="manifest" href="/img/favicon/site.webmanifest" />
+    <link rel="mask-icon" href="/img/favicon/safari-pinned-tab.svg" color="#5bbad5" />
+    <link rel="shortcut icon" href="/img/favicon/favicon.ico" />
+    <meta name="msapplication-TileColor" content="#2d89ef" />
+    <meta name="msapplication-TileImage" content="/img/favicon/mstile-144x144.png" />
+    <meta name="msapplication-config" content="/img/favicon/browserconfig.xml" />
+    <meta name="theme-color" content="#ffffff" />
+
+    <title>{siteTitle}</title>
+    <meta name="title" property="og:title" content={ogTitle} />
+    <meta name="twitter:title" content={ogTitle} />
+    <meta property="og:site_name" content="Valkey" />
+    {url && <meta property="og:url" content={`${baseUrl}${url}`} />}
+    {description && <meta property="og:description" content={description} />}
+    {description && <meta name="twitter:description" content={description} />}
+    {
+      isArticle && page ? (
+        <>
+          <meta property="og:type" content="article" />
+          <link rel="canonical" href={`${baseUrl}${page.url}`} />
+          {page.date && <meta property="article:published_time" content={iso(page.date)} />}
+          {page.updated && <meta property="article:modified_time" content={iso(page.updated)} />}
+          {authors.length > 0 && <meta name="author" content={authors.join(', ')} />}
+          {blogType && <meta property="article:section" content={blogType} />}
+          {(extra.og_image || extra.featured_image) && <meta name="twitter:card" content="summary_large_image" />}
+        </>
+      ) : (
+        <meta property="og:type" content="website" />
+      )
+    }
+
+    <link rel="alternate" type="application/atom+xml" title="Atom feed" href={`${baseUrl}/atom.xml`} />
+
+    <script is:inline src="/assets/js/nav.js"></script>
+    <script is:inline src="/assets/js/carousel.js"></script>
+    <script is:inline src="/assets/js/copy-code.js"></script>
+
+    <!-- cookie banner, LF standard -->
+    <script
+      is:inline
+      src="https://transcend-cdn.com/cm/f484e2d0-ad2e-43a9-9d64-d07f6fa20966/airgap.js"
+      data-cfasync="false"
+      data-prompt="auto"></script>
+
+    <!-- Google Tag Manager -->
+    <script is:inline>
+      (function (w, d, s, l, i) {
+        w[l] = w[l] || [];
+        w[l].push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+        var f = d.getElementsByTagName(s)[0],
+          j = d.createElement(s),
+          dl = l != 'dataLayer' ? '&l=' + l : '';
+        j.async = true;
+        j.src = 'https://www.googletagmanager.com/gtm.js?id=' + i + dl;
+        f.parentNode.insertBefore(j, f);
+      })(window, document, 'script', 'dataLayer', 'GTM-MFFCB7SR');
+    </script>
+    {extra.head_extra && <Fragment set:html={extra.head_extra} />}
+    <slot name="head" />
+  </head>
+  <script is:inline>
+    // Banner state management: check localStorage before the DOM renders to prevent layout shift.
+    (function () {
+      const bannerClosedTime = localStorage.getItem('bannerClosedTime');
+      if (bannerClosedTime) {
+        const closedTime = parseInt(bannerClosedTime, 10);
+        const twentyFourHours = 24 * 60 * 60 * 1000;
+        if (Date.now() - closedTime < twentyFourHours) {
+          document.documentElement.classList.add('banner-hidden');
+        } else {
+          localStorage.removeItem('bannerClosedTime');
+        }
+      }
+    })();
+  </script>
+  <body id={sectionId} class={bodyClass}>
+    {
+      previewMatch && (
+        <div style="background: #ffeb3b; color: #000; padding: 10px; text-align: center; font: bold 16px sans-serif; border-bottom: 3px solid #000;">
+          This is a preview of{' '}
+          <a style="color: #000; text-decoration: underline;" href={`https://github.com/valkey-io/valkey-io.github.io/pull/${previewMatch[1]}`}>
+            PR #{previewMatch[1]}
+          </a>
+          , not valkey.io.
+        </div>
+      )
+    }
+    {
+      bannerHtml && (
+        <div class="banner">
+          <div class="width-limiter" set:html={bannerHtml} />
+          <a href="/" class="close-banner">
+            <img src="/img/icon-outline-close.svg" alt="Icon Close" width="16" height="16" />
+          </a>
+        </div>
+      )
+    }
+    <div class="header">
+      <div class="width-limiter">
+        <a href="/" class="logo">
+          <img src="/img/valkey-horizontal.svg" alt="Valkey Logo" width="130" height="46" />
+        </a>
+        <button type="button" class="btn-menu" aria-label="Menu" aria-expanded="false" aria-controls="site-nav" onclick="window.toggleHeaderMenu();"></button>
+        <nav role="navigation" aria-label="Main" id="site-nav">
+          <a role="menuitem" href="/download/">Download</a>
+
+          <div class="has-submenu">
+            <a role="menuitem" href="/topics/">Documentation</a>
+            <div class="submenu">
+              <a role="menuitem" href="/commands/">Command Reference</a>
+              <a role="menuitem" href="/topics/">Documentation by Topic</a>
+              <a role="menuitem" href="/clients/">Clients</a>
+              <a role="menuitem" href="/integrations/">Integrations</a>
+            </div>
+          </div>
+          <a role="menuitem" href="/blog/">Blog</a>
+          <div class="has-submenu">
+            <a role="menuitem" href="/community/">Community</a>
+            <div class="submenu">
+              <a role="menuitem" href="/events/">Events</a>
+              <a role="menuitem" href="/participants/">Participants</a>
+              <a role="menuitem" href="https://planet.valkey.io/" target="_blank">Planet</a>
+            </div>
+          </div>
+          <a role="menuitem" href="/try-valkey/">Try Valkey</a>
+          <a role="menuitem" href="https://github.com/valkey-io" target="_blank" class="github-button">
+            <img src="/img/IconGithub.svg" alt="GitHub Icon" width="16" height="16" />
+            GitHub
+          </a>
+        </nav>
+      </div>
+    </div>
+    <div class="body">
+      <slot />
+    </div>
+    <div class="footer">
+      <div class="row">
+        <div class="col col-6 icon-links">
+          <a href="https://valkey.io/slack" target="_blank">
+            <img src="/img/IconSlack.svg" alt="Slack Icon" width="20" height="20" /> Slack
+          </a>
+          <a href="https://github.com/valkey-io" target="_blank">
+            <img src="/img/IconGithub.svg" alt="GitHub Icon" width="20" height="20" /> GitHub
+          </a>
+          <a href="https://www.linkedin.com/company/valkey/" target="_blank">
+            <img src="/img/IconLinkedin.svg" alt="LinkedIn Icon" width="20" height="20" /> LinkedIn
+          </a>
+          <a href="https://x.com/valkey_io" target="_blank">
+            <img src="/img/IconX.svg" alt="X Icon" width="20" height="20" /> X.com
+          </a>
+          <a href="https://www.youtube.com/@valkeyproject" target="_blank">
+            <img src="/img/IconYoutube.svg" alt="YouTube Icon" width="24" height="24" /> YouTube
+          </a>
+          <a href="/connect">
+            <img src="/img/IconMail.svg" alt="Mail Icon" width="20" height="20" /> Connect
+          </a>
+        </div>
+        <div class="col col-6 links">
+          <a href="/code_of_conduct">Code of Conduct</a>
+          <a href="/community/meetup-groups/">Meetup Groups</a>
+          <a href="https://github.com/orgs/valkey-io/discussions" target="_blank">Forum</a>
+          <a href="https://planet.valkey.io/" target="_blank">Planet</a>
+          <a href="/about">About</a>
+          <a href="/leadership">Leadership</a>
+          <a href="/topics/faq">FAQ</a>
+        </div>
+      </div>
+    </div>
+    <div class="footer">
+      <div class="row">
+        <EmailList />
+      </div>
+    </div>
+    <div class="footer">
+      <div class="footer_bottom">
+        <p>&copy; Valkey contributors.</p>
+        <p>Valkey and the Valkey logo are trademarks of LF Projects, LLC.</p>
+        <p>
+          <a href="https://lfprojects.org/policies/trademark-policy/">Trademark Policy</a>.
+          <a href="https://lfprojects.org/policies/privacy-policy/">Privacy Policy</a>.
+          <a href="https://lfprojects.org/policies/terms-of-use/">Terms of Use</a>.
+          For other policies, please see <a href="https://lfprojects.org/">lfprojects.org</a>.
+        </p>
+        <p>
+          Valkey includes certain 3-Clause BSD-licensed Redis code from Redis Ltd. and other source code. Redis Ltd. is
+          not the source of that other source code. Redis is a registered trademark of Redis Ltd.
+        </p>
+        <p>Logo design by <a href="https://github.com/dizys" target="_blank">Ziyang.</a></p>
+      </div>
+      <img referrerpolicy="no-referrer-when-downgrade" src="https://static.scarf.sh/a.png?x-pxid=4682283c-f8b7-410c-9c31-c6d7944cee8b" />
+      <noscript
+        ><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-MFFCB7SR" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+    </div>
+  </body>
+</html>

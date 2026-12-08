@@ -1,0 +1,18 @@
+---
+// Port of templates/fullwidth.html. Props: page. Default slot = rendered Markdown body.
+import Base from '../layouts/Base.astro';
+import type { Page } from '../lib/content';
+interface Props { page: Page }
+const { page } = Astro.props;
+---
+
+<Base page={page}>
+  <div class="styled-title">
+    <h1>{page.title}</h1>
+  </div>
+  <div class="width-limiter">
+    <main class="container">
+      <slot />
+    </main>
+  </div>
+</Base>

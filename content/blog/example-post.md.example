@@ -1,6 +1,6 @@
 +++
 # Reference example for CONTRIBUTING-BLOG-POST.md, not a real post.
-# The `.example` suffix matches `ignored_content` in config.toml, so Zola never publishes it.
+# The `.example` suffix keeps it out of the site: only `*.md` files are read as content.
 # To start a post, copy this to `content/blog/YYYY-MM-DD-your-slug.md` and delete these notes.
 # Frontmatter must begin at the very first character of the file, as it does here.
 #

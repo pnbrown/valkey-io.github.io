@@ -9,7 +9,8 @@ Before you begin, it’s a good idea to set up an environment to write, test, an
 First, [fork the website repo](https://github.com/valkey-io/valkey-io.github.io), then clone the website to your local environment.
 The general workflow is to write your post locally in a branch, confirm that it looks the way you want, then contribute your changes as a pull request.
 
-The README has instructions on how to get up-and-running with Zola, the software used to build and test the website.
+The README has instructions on how to get up-and-running with Astro, the software used to build and test the website.
+A blog post does not need the documentation checkouts the README mentions: `npm ci` and `npm run dev` are enough.
 
 ## Step 1: Proposal
 
@@ -58,7 +59,7 @@ Unless you have specific authority (and you probably don’t!), avoid speaking f
 Reviewers use these as the basis for suggestions, so knowing them up front saves a round trip.
 This document follows them, so read its source as an example.
 [`content/blog/example-post.md.example`](content/blog/example-post.md.example) is a short post that applies the core rules below, with frontmatter, a tagged code block, and an image with alt text.
-It does not show the situational rules (14 and 15), which apply only to posts that embed a video or quote template-like syntax.
+It does not show the situational rule 14, which applies only to posts that embed a video.
 Copy it as a starting point.
 
 1. Put one sentence per line in the markdown source.
@@ -102,7 +103,7 @@ Where Valkey itself still emits the old term, keep its exact spelling in code an
 9. Enclose commands in backticks and write them in uppercase, like `SET` and `XADD`.
 10. Enclose executable names, configs, and info fields in backticks and write them in lowercase, like `valkey-server` and `cluster-node-timeout`.
 11. Tag code blocks with a language so that they render and highlight correctly: write `bash`, `python`, or `text` immediately after the opening fence.
-The [Giallo grammar list](https://github.com/getzola/giallo?tab=readme-ov-file#built-in) has the tags Zola accepts.
+The [Shiki language list](https://shiki.style/languages) has the tags the site accepts; an unknown tag renders as plain text.
 12. Write alt text using the [W3C alt decision tree](https://www.w3.org/WAI/tutorials/images/decision-tree/).
 The two cases that come up most in Valkey posts:
     1. A chart, graph, or architecture diagram is a *complex* image, and alt text alone cannot carry it.
@@ -113,9 +114,9 @@ The two cases that come up most in Valkey posts:
 14. Embed a YouTube video with the `youtube` component, not a raw `<iframe>`.
 Write `{{< youtube id="VIDEO_ID" />}}` on its own line, where `VIDEO_ID` is the part after `v=` in the video URL.
 Optional attributes are `class`, `playlist`, and `autoplay`, for example `{{< youtube id="VIDEO_ID" class="my-class" />}}`.
-15. Escape any text that looks like Zola template syntax so the build does not try to evaluate it.
-Zola renders each post through its template engine, so a literal `{{ ... }}` or `{% ... %}` in your prose or in a code block (for example a Docker `--format '{{.Names}}'` string, or a Go, Vue, or Handlebars snippet) is read as a template expression and breaks the build.
-Wrap the literal text in a `{% raw %}` / `{% endraw %}` pair so it is emitted verbatim, like `{% raw %}{{.Names}}{% endraw %}`.
+15. Text that looks like a template expression is safe to write as it is.
+A literal `{{ ... }}` or `{% ... %}` in your prose or in a code block (for example a Docker `--format '{{.Names}}'` string) renders verbatim.
+The older `{% raw %}` / `{% endraw %}` wrapper is still accepted and is dropped from the output.
 
 ## Step 3: Write about yourself
 
@@ -135,7 +136,7 @@ Attaching a photo isn’t always possible, so don’t fret if you don’t want t
 
 ## Step 4: Put everything together
 
-[Valkey.io](http://valkey.io/) uses Zola to build the website: each page requires what’s called *frontmatter*.
+[Valkey.io](http://valkey.io/) uses Astro to build the website: each page requires what’s called *frontmatter*.
 *Frontmatter* is a short snippet of [TOML](https://toml.io/en/) surrounded by `+++` that defines metadata about your post.
 
 Here is an example of the frontmatter:
@@ -184,7 +185,7 @@ The path and general format is:
 /content/blog/yyyy-mm-dd-post-title-with-dashes-instead-of-spaces.md
 ```
 
-The date portion (`yyyy-mm-dd`) is for internal organization purposes: this makes the blog post file easy to find and Zola ignores valid dates in this format.
+The date portion (`yyyy-mm-dd`) is for internal organization purposes: this makes the blog post file easy to find and the build drops a valid date in this format from the URL.
 The *slug* (`post-title-with-dashes-instead-of-spaces` in the example) will form the URL of the blog post.
 So, the example would yield a blog post with a URL of `https://valkey.io/blog/post-title-with-dashes-instead-of-spaces/` .
 
@@ -212,8 +213,8 @@ You can save the file to `/content/authors/YOUR-ID.md` , replacing `YOUR-ID` wit
 The ID chosen should also match the `extra.authors`  in the post.
 So, for the example above it would be `/content/authors/jacobim.md` to match the string in the post’s frontmatter for `extra.authors` (`[ "maury", "jacobim" ]` ).
 
-At this point you should be able to test with `zola serve` as outlined in the README.
-If you made any syntax errors in your frontmatter the Zola process will display an error message.
+At this point you should be able to test with `npm run dev` as outlined in the README.
+If you made any syntax errors in your frontmatter the Astro process will display an error message.
 Proof read your post and bio(s), making any adjustments as needed.
 
 ## Step 5: Make the contribution

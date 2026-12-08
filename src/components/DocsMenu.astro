@@ -1,0 +1,171 @@
+---
+// Port of nav_menu / nav_command_reference / nav_page_links (templates/macros/nav.html).
+//   current: slug of the current topic.        related: key of the menu entry the current command belongs to.
+//   open: id of the section to expand.         currentCommand: slug of the current command page.
+//   onCommandReference: true on the command reference page.
+import fs from 'node:fs';
+import DocsMenuItem from './DocsMenuItem.astro';
+import { getNav, getCommandIndex, commandMap } from '../lib/docs-nav';
+import { paths, docsMenuLinks, navBadges } from '../lib/paths.mjs';
+
+interface Props {
+  current?: string;
+  related?: string;
+  open?: string;
+  currentCommand?: string;
+  onCommandReference?: boolean;
+}
+const { current = '', related = '', open = '', currentCommand = '', onCommandReference = false } = Astro.props;
+
+const nav = await getNav();
+const index = await getCommandIndex();
+const map = commandMap(nav, index);
+
+let groups: Record<string, { display: string }> = {};
+try {
+  groups = JSON.parse(fs.readFileSync(paths.groupsJson, 'utf8'));
+} catch {}
+const usedGroups = new Set(index.map((c) => c.group));
+const groupKeys = Object.keys(groups).sort().filter((k) => usedGroups.has(k.replace(/-/g, '_')));
+
+const links = docsMenuLinks as { title: string; url: string; after?: string; in?: string }[];
+const sectionIds = nav.map((s) => s.id);
+const badgeOf = (source: string) => (navBadges as Record<string, string>)[source] ?? '';
+const refLinks = (id: string) => links.filter((l) => l.in === id);
+const leftover = links.filter((l) => (l.after && !sectionIds.includes(l.after)) || (l.in && !sectionIds.includes(l.in) && l.in !== 'command-reference'));
+const hasRef = sectionIds.includes('command-reference');
+
+// Rendered as a function of title/links so it serves both the nav.yml placeholder and the fallback at the end.
+const refs = [{ title: 'Command reference', links: refLinks('command-reference') }];
+---
+
+<nav class="docs-menu" aria-label="Documentation">
+  <h2 class="docs-menu-title">Documentation</h2>
+  <ul class="docs-menu-sections">
+    {
+      nav.map((section) => {
+        const linksIn = refLinks(section.id);
+        const linksHere = links.filter((l) => l.after === section.id);
+        const sectionBadge = badgeOf(section.source);
+        const otherKey = `section:${section.id}`;
+        return (
+          <Fragment>
+            {section.id === 'command-reference' ? (
+              <li>
+                <details open={onCommandReference}>
+                  <summary>{section.title}</summary>
+                  <ul>
+                    <li>
+                      <a href="/commands/" class={onCommandReference ? 'docs-menu-current' : undefined} aria-current={onCommandReference ? 'page' : undefined}>All commands</a>
+                    </li>
+                    {groupKeys.map((k) => (
+                      <li>
+                        <a href={`/commands/#${k}`}>{groups[k].display}</a>
+                      </li>
+                    ))}
+                    {linksIn.map((l) => (
+                      <li>
+                        <a href={l.url} class="docs-menu-external">{l.title}</a>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              </li>
+            ) : (
+              <li>
+                <details open={section.id === open}>
+                  <summary>
+                    {section.title}
+                    {sectionBadge && <Fragment> <span class="docs-menu-badge">{sectionBadge}</span></Fragment>}
+                  </summary>
+                  <ul>
+                    {section.landing && (
+                      <DocsMenuItem
+                        slug={section.landing}
+                        title="Overview"
+                        source={sectionBadge ? '' : section.source}
+                        current={current}
+                        related={related}
+                        commands={map[section.landing] ?? []}
+                        currentCommand={currentCommand}
+                        label={section.title}
+                      />
+                    )}
+                    {section.topics.map((entry) => (
+                      <DocsMenuItem
+                        slug={entry.topic}
+                        title={entry.title}
+                        source={sectionBadge && entry.source === section.source ? '' : entry.source}
+                        current={current}
+                        related={related}
+                        commands={map[entry.topic] ?? []}
+                        currentCommand={currentCommand}
+                      />
+                    ))}
+                    {linksIn.map((l) => (
+                      <li>
+                        <a href={l.url} class="docs-menu-external">{l.title}</a>
+                      </li>
+                    ))}
+                    {otherKey in map && (
+                      <li>
+                        <details class="docs-menu-other-commands" open={related === otherKey}>
+                          <summary class={related === otherKey ? 'docs-menu-related' : undefined}>Other commands</summary>
+                          <ul class="docs-menu-commands" aria-label={`${section.title} commands`}>
+                            {map[otherKey].map((c) => (
+                              <li>
+                                <a href={`/commands/${c.slug}/`} class={c.slug === currentCommand ? 'docs-menu-current' : undefined} aria-current={c.slug === currentCommand ? 'page' : undefined}>
+                                  {c.name}
+                                </a>
+                              </li>
+                            ))}
+                          </ul>
+                        </details>
+                      </li>
+                    )}
+                  </ul>
+                </details>
+              </li>
+            )}
+            {linksHere.map((l) => (
+              <li class="docs-menu-link">
+                <a href={l.url}>{l.title}</a>
+              </li>
+            ))}
+          </Fragment>
+        );
+      })
+    }
+    {
+      !hasRef && (
+        <li>
+          <details open={onCommandReference}>
+            <summary>{refs[0].title}</summary>
+            <ul>
+              <li>
+                <a href="/commands/" class={onCommandReference ? 'docs-menu-current' : undefined} aria-current={onCommandReference ? 'page' : undefined}>All commands</a>
+              </li>
+              {groupKeys.map((k) => (
+                <li>
+                  <a href={`/commands/#${k}`}>{groups[k].display}</a>
+                </li>
+              ))}
+              {refs[0].links.map((l) => (
+                <li>
+                  <a href={l.url} class="docs-menu-external">{l.title}</a>
+                </li>
+              ))}
+            </ul>
+          </details>
+        </li>
+      )
+    }
+    {
+      leftover.map((l) => (
+        <li class="docs-menu-link">
+          <a href={l.url}>{l.title}</a>
+        </li>
+      ))
+    }
+  </ul>
+</nav>

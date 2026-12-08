@@ -1,0 +1,46 @@
+---
+// Port of templates/blog-page.html (extends blog-single.html)
+import BlogSingle from '../layouts/BlogSingle.astro';
+import AuthorPanel from '../components/AuthorPanel.astro';
+import ShareButtons from '../components/ShareButtons.astro';
+import { getPage, permalink, type Page } from '../lib/content';
+import { getBlogPosts, rawDate, fmtIso, blogTypeOf } from '../lib/blog';
+interface Props { page: Page }
+const { page } = Astro.props;
+const typeName = blogTypeOf(page)[0] ?? '';
+const authorPages = await Promise.all((page.data.authors ?? []).map(async (a) => (await getPage(`authors/${a}`))!));
+// Zola (sort_by date): `higher` is the older post, `lower` the newer one.
+const posts = await getBlogPosts();
+const i = posts.findIndex((p) => p.id === page.id);
+const higher = i >= 0 && i < posts.length - 1 ? posts[i + 1] : undefined;
+const lower = i > 0 ? posts[i - 1] : undefined;
+---
+<BlogSingle page={page}>
+  {page.extra.featured_image && <img src={page.extra.featured_image} alt={page.title} class="feature-img" />}
+
+  <h1>{page.title}</h1>
+  <div class="meta">
+    {typeName && <span class="blog-type-badge" data-type={typeName}>{typeName}</span>}
+    {fmtIso(rawDate(page))}
+    {authorPages.length > 0 && <Fragment>
+      &middot;
+      {authorPages.map((a, idx) => <Fragment><em>{a.title}</em>{idx < authorPages.length - 1 ? ',' : ''}{' '}</Fragment>)}
+    </Fragment>}
+  </div>
+  <slot />
+
+  <Fragment slot="related">
+    <div class="blog-authors">
+      {authorPages.length > 0 && <Fragment>
+        <h2>About the authors</h2>
+        {authorPages.map((a) => <AuthorPanel authorPage={a} />)}
+      </Fragment>}
+    </div>
+
+    <ShareButtons page={page} />
+    <div class="blog-nav">
+      {higher?.title && <a class="prev" href={permalink(higher.url)}>&laquo; {higher.title}</a>}
+      {lower?.title && <a class="next" href={permalink(lower.url)}>{lower.title} &raquo; </a>}
+    </div>
+  </Fragment>
+</BlogSingle>

@@ -1,24 +1,17 @@
 .DS_Store
-public
-package-lock.json
-build-bloom-command-json
-build-command-docs
-build-command-json
-build-json-command-json
-build-search-command-json
-build-large-object-command-json
-build-topics
-content/commands/*
-!content/commands/_index.md
-content/topics/*
-!content/topics/_index.md
-_site
+node_modules
+dist
+.astro
+package-lock.json.bak
+.vscode/*
+.idea/*
+tmp/*
+# Generated / checked-out docs inputs (see src/lib/paths.mjs and README)
 _data/groups.json
 _data/resp2_replies.json
 _data/resp3_replies.json
 _data/modules.json
-.vscode/*
-.idea/*
-tmp/*
-static/debug
-static/processed_images
+dist-*
+
+# Build output (astro.config.mjs: outDir)
+/public

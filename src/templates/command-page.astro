@@ -1,0 +1,208 @@
+---
+// Port of templates/command-page.html + macros/command.html. Props: slug (the command).
+// Rendered by src/pages/commands/[command].astro.
+import fs from 'node:fs';
+import { getEntry } from 'astro:content';
+import DocsLeftAside from '../components/DocsLeftAside.astro';
+import DocsMenu from '../components/DocsMenu.astro';
+import { getNav, commandLocation, topicTitle } from '../lib/docs-nav';
+import { headingLinks, argumentsParse, escapeHtml } from '../lib/docs-links';
+import { permalink } from '../lib/content';
+import { paths } from '../lib/paths.mjs';
+interface Props { slug: string }
+const { slug } = Astro.props;
+
+const entry = (await getEntry('commands', slug))!;
+const d = entry.data;
+const obj = d.command;
+const commandTitle: string | undefined = d.title;
+const deprecated: string = d.deprecated;
+
+const nav = await getNav();
+const loc = obj ? commandLocation(nav, commandTitle!, d.container, obj.group ?? '') : { section: '', title: '', landing: '', topic: '' };
+const topicCrumb = loc.section && loc.topic && loc.topic !== loc.landing ? await topicTitle(loc.topic) : '';
+const related = loc.topic ? loc.topic : `section:${loc.section}`;
+
+let modules: Record<string, any> = {};
+try {
+  modules = JSON.parse(fs.readFileSync(paths.modulesJson, 'utf8'));
+} catch {}
+const notices = obj
+  ? Object.values(modules).filter((m: any) => m.version_notice && m.command_prefix && slug.startsWith(m.command_prefix))
+  : [];
+const moduleFor = (): any => {
+  if (slug.includes('bf.')) return modules.valkey_bloom;
+  if (slug.includes('json.')) return modules.valkey_json;
+  if (slug.includes('ft.')) return modules.valkey_search;
+  if (slug.includes('blob.')) return modules.valkey_large_object;
+  return undefined;
+};
+const mod = obj?.module_since ? moduleFor() : undefined;
+const argsHtml = obj?.arguments ? argumentsParse(obj.arguments) : '';
+const descriptionHtml = headingLinks(d.descriptionHtml);
+const resp = d.respHtml as { same?: string; resp2?: string; resp3?: string } | undefined;
+---
+
+<DocsLeftAside url={`/commands/${slug}/`} commandTitle={commandTitle}>
+  <nav class="breadcrumbs" aria-label="Breadcrumb" slot="breadcrumbs">
+    <ul class="breadcrumb-list">
+      {
+        loc.section ? (
+          <Fragment>
+            <li class="breadcrumb-item">
+              <a href="/topics/" class="breadcrumb-link">Topics</a>
+            </li>
+            <li class="breadcrumb-item">
+              <img src="/img/caret-right.svg" alt="" width="8" height="10" />
+              {loc.landing ? <a href={`/topics/${loc.landing}/`} class="breadcrumb-link">{loc.title}</a> : loc.title}
+            </li>
+            {topicCrumb && (
+              <li class="breadcrumb-item">
+                <img src="/img/caret-right.svg" alt="" width="8" height="10" />
+                <a href={`/topics/${loc.topic}/`} class="breadcrumb-link">{topicCrumb}</a>
+              </li>
+            )}
+          </Fragment>
+        ) : (
+          <li class="breadcrumb-item">
+            <a href="/commands/" class="breadcrumb-link">Commands</a>
+          </li>
+        )
+      }
+      <li class="breadcrumb-item breadcrumb-current" aria-current="page">
+        <img src="/img/caret-right.svg" alt="" width="8" height="10" />
+        {commandTitle ?? slug.toUpperCase()}
+      </li>
+    </ul>
+  </nav>
+
+  {commandTitle && <h1 class="docs-page-title">{commandTitle} {deprecated && <small> {deprecated}</small>}</h1>}
+  {
+    obj ? (
+      <Fragment>
+        {notices.map((m: any) => (
+          <blockquote>
+            <p>
+              <strong>Note:</strong>{' '}
+              {m.version_notice.split(m.name).map((part: string, i: number) => (
+                <Fragment>
+                  {i > 0 && <a href={permalink(`/topics/${m.topic}/`)}>{m.name}</a>}
+                  {part}
+                </Fragment>
+              ))}
+            </p>
+          </blockquote>
+        ))}
+        <dl>
+          <dt>Usage:</dt>
+          <dd>
+            <code set:html={`${obj.container ? escapeHtml(obj.container) : ''} ${escapeHtml(d.name)} ${obj.arguments ? argsHtml : ''}`} />
+          </dd>
+        </dl>
+        {obj.complexity && (
+          <dl>
+            <dt>Complexity:</dt>
+            <dd>{obj.complexity}</dd>
+          </dl>
+        )}
+        {obj.module_since && (
+          <Fragment>
+            <dl>
+              {mod && (
+                <Fragment>
+                  <dt>Module:</dt>
+                  <dd><a href={mod.repo}>{mod.name}</a></dd>
+                </Fragment>
+              )}
+            </dl>
+            <dl>
+              <dt>Since module version:</dt>
+              <dd>{obj.module_since}</dd>
+            </dl>
+          </Fragment>
+        )}
+        {obj.since && (
+          <dl>
+            <dt>Since:</dt>
+            <dd>{obj.since}</dd>
+          </dl>
+        )}
+        {obj.acl_categories && (
+          <dl>
+            <dt>ACL Categories:</dt>
+            <dd>{obj.acl_categories.map((c: string, i: number, a: string[]) => `@${c.toLowerCase()}${i < a.length - 1 ? ', ' : ''}`).join('')}</dd>
+          </dl>
+        )}
+      </Fragment>
+    ) : (
+      <code>ERROR. Command JSON Not loaded.</code>
+    )
+  }
+
+  <Fragment set:html={descriptionHtml} />
+  {
+    obj?.replaced_by && (
+      <Fragment>
+        <Fragment set:html={headingLinks('<h3 id="deprecation-advice">Deprecation advice</h3>')} />
+        Instead of using <code>{commandTitle}</code> use <div class="replaced-by" set:html={d.replacedByHtml} />
+      </Fragment>
+    )
+  }
+  {
+    resp?.same && (
+      <Fragment>
+        <h3>RESP2/RESP3 Reply</h3>
+        <Fragment set:html={resp.same} />
+      </Fragment>
+    )
+  }
+  {
+    resp?.resp2 && (
+      <Fragment>
+        <h3>RESP2 Reply</h3>
+        <Fragment set:html={resp.resp2} />
+      </Fragment>
+    )
+  }
+  {
+    resp?.resp3 && (
+      <Fragment>
+        <h3>RESP3 Reply</h3>
+        <Fragment set:html={resp.resp3} />
+      </Fragment>
+    )
+  }
+  {
+    obj?.history && (
+      <Fragment>
+        <Fragment set:html={headingLinks('<h3 id="history">History</h3>')} />
+        <table>
+          <thead>
+            <tr>
+              <th>Version</th>
+              <th>Change</th>
+            </tr>
+          </thead>
+          <tbody>
+            {(d.history as [string, string][]).map((h) => (
+              <tr>
+                <td>{h[0]}</td>
+                <td set:html={h[1]} />
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Fragment>
+    )
+  }
+
+  {/* Every command page, module commands included, is built from a description in valkey-doc. */}
+  <div class="edit_box">
+    See an error?
+    <a href={`https://github.com/valkey-io/valkey-doc/edit/main/commands/${slug}.md`}>Update this Page on GitHub!</a>
+  </div>
+
+  <Fragment slot="related">
+    {loc.section ? <DocsMenu related={related} open={loc.section} currentCommand={slug} /> : <DocsMenu />}
+  </Fragment>
+</DocsLeftAside>

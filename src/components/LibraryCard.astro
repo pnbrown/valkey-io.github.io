@@ -1,0 +1,80 @@
+---
+// One catalog card (clients or integrations), from templates/libraries.html
+interface Props {
+  kind: 'clients' | 'integrations';
+  entry: any;
+  features: { key: string; label: string; definition: string }[];
+  suppressed: string[];
+  langColors: Record<string, any>;
+}
+const { kind, entry, features, suppressed, langColors } = Astro.props;
+const isFirstParty = String(entry.repository ?? '').startsWith('https://github.com/valkey-io/');
+const lang: string = entry.language ?? '';
+const cleanTags = (): string[] => {
+  const out: string[] = [];
+  if (Array.isArray(entry.tags)) for (const t of entry.tags) { const v = String(t).trim(); if (v && !out.includes(v)) out.push(v); }
+  return out;
+};
+const ecTags = kind === 'integrations' ? cleanTags() : [];
+const searchText = kind === 'clients' ? `${entry.name} ${entry.description} ${lang}` : `${entry.name} ${entry.description} ${ecTags.join(' ')}`;
+const langSlug = lang.toLowerCase().replaceAll('#', '-sharp').replaceAll('.', '-').replaceAll(' ', '-');
+const lc = langColors[langSlug];
+const shownFeatures = kind === 'clients' ? features.filter((f) => entry.features?.[f.key] && !suppressed.includes(f.key)) : [];
+const hasRepo = typeof entry.repository === 'string' && /^https?:\/\//.test(entry.repository);
+---
+
+<article
+  class="entry-card"
+  data-name-lower={entry.name.toLowerCase()}
+  data-search={searchText.toLowerCase()}
+  data-desc={(entry.description ?? '').toLowerCase()}
+  data-language={kind === 'clients' ? lang : undefined}
+  data-tags={kind === 'integrations' ? ecTags.join('|') : undefined}
+  data-first-party={isFirstParty ? 'true' : 'false'}
+>
+  <div class="entry-head">
+    <h2 class="entry-name">
+      {entry.documentation ? <a href={entry.documentation}>{entry.name}</a> : entry.name}
+    </h2>
+    <div class="entry-tags">
+      {kind === 'clients' && (
+        <span class="chip chip-language">{lang !== '' && lc && <span class="lang-badge" aria-hidden="true" style={`background:${lc.color};color:${lc.fg}`}>{lc.mono}</span>}{lang}</span>
+      )}
+      {ecTags.map((t) => <span class="chip chip-tag">{t}</span>)}
+      {isFirstParty && <span class="chip chip-project"><img class="chip-icon" src="/img/Valkey-logo.svg" alt="" aria-hidden="true" />Valkey</span>}
+    </div>
+  </div>
+
+  <p class="entry-desc">{entry.description}</p>
+
+  <div class="entry-anchor">
+    <div class="entry-anchor-top">
+      {entry.installCommand && (
+        <div class="cmd">
+          <span class="cmd-scroll"><code class="install-cmd">{entry.installCommand}</code></span>
+          <button type="button" class="copy-btn" data-copy={entry.installCommand} aria-label="Copy install command">Copy</button>
+        </div>
+      )}
+      {kind === 'clients' && (
+        <details class="disc" data-disc-empty={shownFeatures.length === 0 ? '' : undefined}>
+          <summary>Advanced features supported <span class="disc-count">({shownFeatures.length})</span></summary>
+          {shownFeatures.length > 0 ? (
+            <ul class="feature-list">
+              {shownFeatures.map((f) => <li class="feature-badge" title={f.definition} data-feature={f.key}>{f.label}</li>)}
+            </ul>
+          ) : (
+            <p class="disc-none">None reported.</p>
+          )}
+        </details>
+      )}
+    </div>
+
+    <div class="entry-anchor-bottom">
+      {entry.license && <dl class="kv"><dt>License</dt><dd><span class="num">{entry.license}</span></dd></dl>}
+      <footer class="entry-foot">
+        {hasRepo && <a class="link-repo" href={entry.repository}>Repository</a>}
+        {entry.documentation && <a class="link-site" href={entry.documentation}>Documentation</a>}
+      </footer>
+    </div>
+  </div>
+</article>

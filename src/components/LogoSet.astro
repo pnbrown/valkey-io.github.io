@@ -1,0 +1,18 @@
+---
+// Port of macros/community.html `logo_set` (+ `logo_height`).
+import { logoHeight, type Participant } from '../lib/home-data';
+interface Props { participants: Participant[]; duplicate?: boolean }
+const { participants, duplicate = false } = Astro.props;
+const items = [];
+for (const p of participants) {
+  if (p.name && p.image && p.image.path) {
+    const src = p.image.strip || p.image.path;
+    items.push({ p, src, height: await logoHeight(src), alt: p.image.alt || `${p.name} logo` });
+  }
+}
+---
+<div class="community-logo-set" aria-hidden={duplicate ? 'true' : undefined}>{items.map((i) => (
+  <span class="community-logo-cell" title={i.p.name} style={`--logo-height: ${i.height}px`}>
+    <img src={i.src} alt={duplicate ? '' : i.alt} loading="eager" decoding="async" />
+  </span>
+))}</div>

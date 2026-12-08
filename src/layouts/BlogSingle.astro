@@ -1,0 +1,22 @@
+---
+// Port of templates/blog-single.html. Slots: default = main_content, "related" = related_content, "subhead" = subhead_content.
+import Base from './Base.astro';
+import type { Page } from '../lib/content';
+interface Props { page: Page }
+const { page } = Astro.props;
+---
+<Base page={page}>
+  <slot name="subhead" />
+  <div class="community-home-canvas">
+  <div class="blog-single">
+    <main>
+      <div class="main-inner">
+        <slot />
+      </div>
+    </main>
+    <aside>
+      <slot name="related" />
+    </aside>
+  </div>
+  </div>
+</Base>

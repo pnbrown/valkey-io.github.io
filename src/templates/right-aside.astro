@@ -1,0 +1,20 @@
+---
+// Port of templates/right-aside.html. Slots: subhead_content, main_content, related_content. Props go to Base.
+import Base from '../layouts/Base.astro';
+const baseProps = Astro.props;
+---
+
+<Base {...baseProps}>
+<div class="styled-title">
+    <slot name="subhead_content" />
+</div>
+
+<div class="width-limiter">
+    <main class="container right-aside">
+        <slot name="main_content" />
+    </main>
+    <aside>
+        <slot name="related_content" />
+    </aside>
+</div>
+</Base>

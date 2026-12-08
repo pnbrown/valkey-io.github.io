@@ -1,0 +1,36 @@
+---
+// Port of templates/left-aside.html. Slots: breadcrumbs, default (main content), related (menu).
+import Base from '../layouts/Base.astro';
+const props = Astro.props;
+---
+
+<Base {...props}>
+  <div class="left-aside-bg">
+    <div class="left-aside">
+      <main>
+        <slot name="breadcrumbs" />
+        <div class="main-inner">
+          <slot />
+        </div>
+      </main>
+      <aside class="docs-aside">
+        <details class="docs-sidebar" open>
+          <summary>Documentation menu</summary>
+          <slot name="related" />
+        </details>
+        <script is:inline>
+          // Wide screens always show the menu. Narrow screens start with the
+          // menu closed.
+          (function () {
+            var sidebar = document.querySelector('.docs-sidebar');
+            var wide = window.matchMedia('(min-width: 1024px)');
+            sidebar.open = wide.matches;
+            wide.addEventListener('change', function () {
+              sidebar.open = wide.matches;
+            });
+          })();
+        </script>
+      </aside>
+    </div>
+  </div>
+</Base>

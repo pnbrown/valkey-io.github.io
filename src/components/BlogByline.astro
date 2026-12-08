@@ -1,0 +1,23 @@
+---
+// Port of macros/blog.html `blog_byline`: author avatars and names, and the date unless shown elsewhere.
+import type { Page } from '../lib/content';
+import { getPage } from '../lib/content';
+import { rawDate, fmtLong, photoFile, resizedUrl, initials } from '../lib/blog';
+interface Props { post: Page; date?: boolean }
+const { post, date = true } = Astro.props;
+const authors = await Promise.all((post.data.authors ?? []).map(async (a) => (await getPage(`authors/${a}`))!));
+const avatars = authors.slice(0, 3).map((a) => {
+  const file = photoFile(a?.extra.photo);
+  return file ? { src: resizedUrl({ file, width: 64, height: 64 }) } : { initials: initials(a?.title ?? '') };
+});
+const raw = rawDate(post);
+---
+<div class="blog-byline">
+  <span class="blog-avatars" aria-hidden="true">{avatars.map((a) => a.src
+    ? <img src={a.src} alt="" width="32" height="32" decoding="async" loading="lazy" />
+    : <span class="blog-avatar-initials">{a.initials}</span>)}</span>
+  <span class="blog-byline-text">
+    <span class="blog-byline-names">{authors.map((a, i) => `${a?.title ?? ''}${i < authors.length - 1 ? ', ' : ''}`).join('')}</span>
+    {date && <time datetime={raw}>{fmtLong(raw)}</time>}
+  </span>
+</div>

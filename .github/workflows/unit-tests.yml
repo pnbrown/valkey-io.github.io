@@ -1,0 +1,41 @@
+# Runs the build-code tests (URLs, anchors, front matter, link rewriting) and checks the npm packages
+# for known vulnerabilities, on pull requests that change them.
+name: Unit tests
+
+on:
+  pull_request:
+    branches: ["main"]
+    paths:
+      - 'src/lib/**'
+      - 'test/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/unit-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Test
+        run: npm test
+
+      # Fails on a high or critical advisory in a package the build uses.
+      - name: Check for vulnerable packages
+        run: npm audit --audit-level=high

@@ -1,0 +1,24 @@
+---
+// Port of templates/event-page.html. Default slot = rendered Markdown body.
+import Base from '../layouts/Base.astro';
+import type { Page } from '../lib/content';
+interface Props { page: Page }
+const { page } = Astro.props;
+const external = page.extra.external_url;
+---
+
+<Base page={page}>
+  <Fragment slot="head">{external && <meta http-equiv="refresh" content={`0; url=${external}`} />}</Fragment>
+  {!external && (
+    <>
+      <div class="styled-title event-title">
+        <h1>{page.extra.event_logo ? <img src={page.extra.event_logo} alt={page.title} /> : page.title}</h1>
+      </div>
+      <div class="event-single">
+        <main>
+          <slot />
+        </main>
+      </div>
+    </>
+  )}
+</Base>

@@ -1,0 +1,28 @@
+---
+// Port of templates/release-section.html
+import DownloadLayout from '../components/DownloadLayout.astro';
+import { getSectionPages, permalink, type Page } from '../lib/content';
+import { isoDate, lineOf, newestFirst, versionKey } from '../lib/releases';
+interface Props { page: Page }
+const { page } = Astro.props;
+const pages = await getSectionPages(page.url);
+// Newest line first by version, not date: an older line's patch can ship after the newest line's.
+const lines = [...new Set(pages.map((r) => lineOf(r.extra.tag)))]
+  .sort((a, b) => versionKey(a) - versionKey(b))
+  .reverse();
+const byDate = newestFirst(pages);
+---
+
+<DownloadLayout page={page}>
+  <h1 class="docs-page-title">Valkey Releases</h1>
+  {lines.map((line) => (
+    <>
+      <h2>{line}.x</h2>
+      <ul>
+        {byDate.filter((r) => lineOf(r.extra.tag) === line).map((release) => (
+          <li><a href={permalink(release.url)}> {release.extra.tag}</a> <small>(Released {isoDate(release.date!)})</small></li>
+        ))}
+      </ul>
+    </>
+  ))}
+</DownloadLayout>

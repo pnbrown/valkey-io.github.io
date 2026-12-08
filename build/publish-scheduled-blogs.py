@@ -2,7 +2,7 @@
 """Release blog posts whose publish date has arrived.
 
 Scans `content/blog` for posts marked `draft = true` in their TOML frontmatter.
-Once a post's `date` has arrived, the `draft` key is removed so Zola will render
+Once a post's `date` has arrived, the `draft` key is removed so Astro will render
 it on the next build.
 
 Only the calendar date is compared, in UTC, so any time of day in `date` is
@@ -84,7 +84,7 @@ def main():
             continue
         start, end = bounds
 
-        # Invalid TOML already fails `zola build`, so treat it as an error here
+        # Invalid TOML already fails `astro build`, so treat it as an error here
         # rather than skipping the file and publishing nothing.
         try:
             # A CRLF file leaves a lone trailing `\r` that the parser rejects.

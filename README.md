@@ -13,18 +13,24 @@ If you discover potential security issues, see the reporting instructions on our
 
 ## Build Locally
 
-This site is built with [Zola](https://www.getzola.org/) 0.23.
+This site is built with [Astro](https://astro.build/) 7 (Node 22.23.4 or newer; `.nvmrc` names the version).
 
-Follow these steps to build the site locally:
+**Writing a blog post or editing content?** You don't need to install anything.
+Edit the Markdown on GitHub and open a pull request: the PR gets a preview link to the built site.
 
-1. [Install Zola](https://www.getzola.org/documentation/getting-started/installation/).
-2. Switch to the directory with your fork of this repo.
-3. Run `zola serve`
+**No Node on your machine?** Open this repo in [GitHub Codespaces](https://github.com/codespaces), or in VS Code with "Reopen in Container".
+The dev container in `.devcontainer/` installs everything, including the documentation checkouts below. Then run `npm run dev`.
 
-Open your browser to `http://127.0.0.1:1111/`
+To set it up yourself:
 
-Zola will automatically rebuild on changes to the template or any content stored in this repo.
-Changes to external content (command reference, documentation topics) require a restart of the Zola server process (`ctrl-c` then `zola serve` again, a browser refresh may also be needed).
+1. Switch to the directory with your fork of this repo.
+2. `npm ci`
+3. `npm run dev`, then open `http://localhost:4321/`.
+   Astro rebuilds on changes to templates, styles and content in this repo.
+   Changes to the documentation checkouts below need a restart of `npm run dev`.
+
+`npm run build` writes the site to `public/` (the same folder the Zola build used, so CI, previews and the link checks are unchanged).
+Static files such as images, fonts and scripts live in `static/`.
 
 ### Checking catalog entries
 
@@ -44,82 +50,40 @@ The script downloads the SPDX license list, so it needs network access.
 
 **By default, the site will build without documentation topics or the command reference.**
 The content for documentation topics is stored within the `valkey-io/valkey-doc` repo.
-The content for the command reference page is in the `valkey-io/valkey` repo.
+The content for the command reference page is in the `valkey-io/valkey` repo, plus the module repos.
 The clients and integrations pages (`/clients/`, `/integrations/`) are built from `_data/libraries/` in this repo, so they need no other repo.
 
-If you want to build the site with this content, you'll need to have a local copy of `valkey-io/valkey-doc` and `valkey-io/valkey` _outside_ of this repo.
-Then follow the instructions to [build the documentation topics](#building-the-documentation-topics) and/or [build the command reference](#building-the-command-reference).
-The instructions show how to use scripts that create symbolic links to the `valkey-io/valkey-doc` and `valkey-io/valkey` repos as well as create a series of empty stub files that tell Zola to create pages.
+To build the topics and the command reference, check out these repos next to this one (same parent directory), then restart `npm run dev` or rerun `npm run build`.
+No setup script is needed: the build reads the checkouts directly.
 
-### Building the documentation topics
+```shell
+cd ..
+for r in valkey-doc valkey valkey-bloom valkey-json valkey-search valkey-large-object; do
+  git clone --depth 1 https://github.com/valkey-io/$r
+done
+```
 
-Documentation 'topics' (i.e. `/topics/keyspace/`, `/topics/encryption/`, `/topics/transactions/`) source content from `valkey-io/valkey-doc`.
+To use checkouts somewhere else, set `VALKEY_DOC_DIR`, `VALKEY_DIR`, `VALKEY_BLOOM_DIR`, `VALKEY_JSON_DIR`, `VALKEY_SEARCH_DIR` or `VALKEY_LARGE_OBJECT_DIR` (see `src/lib/paths.mjs`).
 
 ```mermaid
 flowchart TD
-    A[Webpage: /topics/keyspace/ ]
-    A --> B[Template: valkey-io/valkey-website]
+    A[Webpage: /topics/keyspace/ ] --> B[Template: src/templates/docs-page.astro]
     B --> H[Repo: valkey-io/valkey-doc ] --> I[File: /topics/keyspace.md ] --> Y[Topic content]
+    C[Webpage: /commands/set/ ] --> D[Template: src/templates/command-page.astro]
+    D --> F[Repo: valkey-io/valkey and module repos ] --> G[File: /src/commands/set.json ] --> X[Command metadata]
+    D --> H --> J[File: /commands/set.md ] --> Z[Command description]
 ```
 
-Let's say that this repo and your local copy of `valkey-io/valkey-doc` reside in the same directory.
-First, stop the `zola serve` process if you're running it.
-From the root directory of this repo run:
-
-```shell
-# You should only need to run this once or when you add a new topic.
-./build/init-topics.sh ../valkey-doc/topics
-```
-
-Then, restart Zola.
-Point your browser at `http://127.0.0.1:1111/topics/` and you should see the fully populated list of topics.
-All files created in this process are ignored by git.
-Commit your changes to your local copy of `valkey-io/valkey-doc`.
-
-### Building the command reference
-
-The command reference (i.e. `/commands/set/`, `/commands/get/`, `/commands/lolwut/`) sources information from `valkey-io/valkey`, `valkey-io/valkey-bloom`, and `valkey-io/valkey-doc`.
-`valkey-io/valkey`, `valkey-io/valkey-bloom`, `valkey-io/valkey-json`, `valkey-io/valkey-search` and `valkey-io/valkey-large-object` provides the command metadata (items like computational complexity, version history, arguments, etc)
-whilst `valkey-io/valkey-doc` provides the command description and the command reply.
-
-```mermaid
-flowchart TD
-    A[Webpage: valkey.io/commands/set]
-    A --> B[Template: valkey-io/valkey-website]
-    B --> F[Repo: valkey-io/valkey ] --> G[File: /src/commands/set.json ] --> X[Command Metadata]
-    B --> H[Repo: valkey-io/valkey-doc ] --> I[File: /commands/set.md ] --> Y[Command Description]
-    H --> J[Files: /resp2_replies.json,<br/>/resp3_replies.json] --> Z[Command Reply]
-```
-
-Let's say that this repo and your local copy of `valkey-io/valkey-doc`, `valkey-io/valkey-bloom`, `valkey-io/valkey-json`, `valkey-io/valkey-search`,
-`valkey-io/valkey-large-object` and `valkey-io/valkey` reside in the same directories.
-
-First, stop the `zola serve` process if you're running it.
-From the root directory of this repo run:
-
-```shell
-# You should only need to run this once or when you add a new command,
-# or when a command's group or container changes.
-./build/init-commands.sh ../valkey-doc/commands ../valkey/src/commands \
-    ../valkey-bloom/src/commands ../valkey-json/src/commands ../valkey-search/src/commands \
-    ../valkey-large-object/src/commands
-```
-
-The script uses [jq](https://jqlang.org/), if installed, to store each command's group and container for the documentation menu.
-Without jq, the site still builds correctly, but more slowly.
-
-Then, restart Zola.
-Point your browser at `http://127.0.0.1:1111/commands/` and you should see the fully populated list of topics.
-All files created in this process are ignored by git.
-Commit your changes to your local copy of `valkey-io/valkey-doc` for description changes and `valkey-io/valkey` for command JSON changes (if you have any).
+Extra front matter for individual topics, such as redirects from old URLs, is in `build/custom-frontmatter/topics/`.
+Commit description changes to your copy of `valkey-io/valkey-doc` and command JSON changes to `valkey-io/valkey` (or the module repo).
 
 ### Checking links
 
 Pull requests and deploys check the built site for links to missing pages or `#anchors`, and for valkey-doc links that weren't converted to site URLs.
-To run the checks locally (needs [lychee](https://lychee.cli.rs/) and jq), set up the topics and commands as above, then:
+To run the checks locally (needs [lychee](https://lychee.cli.rs/) and jq), check out the documentation repos as above, then:
 
 ```shell
-zola build
+npm run build
 build/broken-links.sh public
 build/unconverted-doc-links.sh public
 ```

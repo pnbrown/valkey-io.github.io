@@ -1,0 +1,28 @@
+---
+// Port of the nav_pager component: previous and next topic in menu order.
+import { getNav, pagerOrder, topicTitle } from '../lib/docs-nav';
+interface Props { slug: string }
+const { slug } = Astro.props;
+const { prev, next } = pagerOrder(await getNav(), slug);
+const prevTitle = prev ? await topicTitle(prev) : '';
+const nextTitle = next ? await topicTitle(next) : '';
+---
+
+{
+  (prev || next) && (
+    <nav class="docs-pager" aria-label="Previous and next topics">
+      {prev && (
+        <a class="docs-pager-prev" href={`/topics/${prev}/`} rel="prev">
+          <span class="docs-pager-label">Previous</span>
+          <span class="docs-pager-title">{prevTitle}</span>
+        </a>
+      )}
+      {next && (
+        <a class="docs-pager-next" href={`/topics/${next}/`} rel="next">
+          <span class="docs-pager-label">Next</span>
+          <span class="docs-pager-title">{nextTitle}</span>
+        </a>
+      )}
+    </nav>
+  )
+}

@@ -1,0 +1,8 @@
+---
+interface Props { noscript_noun: string }
+const { noscript_noun } = Astro.props;
+---
+
+<noscript>
+  <p class="catalog-nojs-note">Showing every {noscript_noun}. Interactive filtering, search, and sorting require JavaScript.</p>
+</noscript>

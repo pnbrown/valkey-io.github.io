@@ -1,0 +1,27 @@
+---
+// Port of the download_menu component in templates/macros/release.html.
+import { getSection, getSectionPages } from '../lib/content';
+import { versionKey } from '../lib/releases';
+interface Props { path: string; line?: string }
+const { path, line = '' } = Astro.props;
+const versions = await getSection('download/versions/_index.md');
+const pages = await getSectionPages(versions!.url);
+const lines = pages
+  .map((p) => ({ version: versionKey(p.extra.version), page: p }))
+  .sort((a, b) => a.version - b.version)
+  .reverse();
+---
+
+<nav class="docs-menu" aria-labelledby="download-menu-title">
+  <h2 id="download-menu-title">Download</h2>
+  <ul>
+    <li><a href="/download/" class={path === '/download/' ? 'docs-menu-current' : undefined} aria-current={path === '/download/' ? 'page' : undefined}>Overview</a></li>
+    {lines.map((l) => {
+      const current = l.page.extra.version === line;
+      return (
+        <li><a href={l.page.url} class={current ? 'docs-menu-current' : undefined} aria-current={current ? (path === l.page.url ? 'page' : 'true') : undefined}>Valkey {l.page.extra.version}</a></li>
+      );
+    })}
+    <li><a href="/download/releases/" class={path === '/download/releases/' ? 'docs-menu-current' : undefined} aria-current={path === '/download/releases/' ? 'page' : undefined}>All releases</a></li>
+  </ul>
+</nav>

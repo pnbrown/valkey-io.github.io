@@ -1,0 +1,25 @@
+# CodeRabbit review settings for valkey-io.github.io.
+# Only guidance for the reviewer. It does not change the build.
+language: en-US
+reviews:
+  path_filters:
+    - "!static/**"
+    - "!package-lock.json"
+  path_instructions:
+    - path: "content/**"
+      instructions: >
+        Blog posts, authors and events. Front matter is TOML between +++ fences (author bios use YAML between ---).
+        Check the front matter fields in CONTRIBUTING-BLOG-POST.md, one sentence per line, descriptive headings,
+        alt text on images, tagged code blocks, and inclusive terms (primary/replica, allowlist/denylist).
+    - path: "src/templates/**"
+      instructions: >
+        Each file replaces a Zola template of the same name (see MIGRATING-TEMPLATE-PRS.md). Keep the HTML structure,
+        class names and ids the stylesheet and scripts in static/assets/js rely on. Check mobile widths and keyboard use.
+    - path: "src/lib/**"
+      instructions: >
+        Build-time code that runs in Node. Check for paths that break when ../valkey-doc is absent, for untrusted
+        Markdown rendered with set:html, and for output that differs from the old Zola site.
+    - path: ".github/**"
+      instructions: >
+        Workflows run with repository secrets in some cases. Actions must be pinned to a commit SHA. Never run code
+        from a pull request in a job that has a token (see preview.yml).

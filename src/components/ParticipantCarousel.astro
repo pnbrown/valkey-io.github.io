@@ -1,0 +1,61 @@
+---
+// Port of templates/includes/participant-carousel.html
+import { loadParticipants, md, truncate } from '../lib/home-data';
+const participants = loadParticipants();
+const totalSlides = Math.ceil(participants.length / 3);
+---
+
+<section class="homepage-participants-section">
+    <div class="homepage-participants-container">
+        <div class="homepage-participants-header">
+            <h2 class="homepage-participants-title">Participants</h2>
+            <p class="homepage-participants-description">
+                The Valkey project participants are a diverse group of organizations that have come together to maintain and contribute to the project. Valkey participants are more than vendors, they are dedicated to continuously strengthening the long-term health and viability of this project so that everyone can benefit from it. Since its inception Valkey has enjoyed steady adoption demonstrating the industry's desire for an open, community-driven database solution. We look forward to seeing our list of participants grow as more companies work on our project.
+            </p>
+        </div>
+
+        {participants.length > 0 ? (
+          <>
+        <div class="homepage-participants-carousel-container">
+            <div class="homepage-participants-carousel" id="homepageParticipantsCarousel">
+                <div class="homepage-participants-track" id="homepageParticipantsTrack">
+                    {participants.filter((p) => p.name && p.link).map((p) => (
+                    <div class="homepage-participant-card" onclick={`window.open('${p.link}', '_blank')`} role="button" tabindex="0" aria-label={`Visit ${p.name} website`}>
+                        <div class="homepage-participant-image-container">
+                            {p.image && p.image.path ? (
+                              <>
+                            <img src={p.image.path} alt={p.image.alt ?? `${p.name} logo`} class="homepage-participant-image" loading="lazy" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                            <div class="homepage-participant-image-placeholder" style="display: none;">{truncate(p.name, 2)}</div>
+                              </>
+                            ) : (
+                            <div class="homepage-participant-image-placeholder">{truncate(p.name, 2)}</div>
+                            )}
+                        </div>
+                        <h3 class="homepage-participant-name">{p.name}</h3>
+                        {p.offering ? (
+                        <div class="homepage-participant-offering" set:html={md(p.offering)} />
+                        ) : p.company ? (
+                        <div class="homepage-participant-offering" set:html={md(p.company)} />
+                        ) : (
+                        <div class="homepage-participant-offering">Valkey participant</div>
+                        )}
+                    </div>
+                    ))}
+                </div>
+            </div>
+        </div>
+        <div class="homepage-participants-navigation" aria-label="Participant carousel navigation">
+            <div class="homepage-participants-dots" id="homepageParticipantsDots">
+                {totalSlides > 1 && Array.from({ length: totalSlides }, (_, i) => (
+                  <button class="homepage-participant-dot" data-slide={i} aria-label={`Go to slide ${i + 1}`} aria-current="false"></button>
+                ))}
+            </div>
+        </div>
+          </>
+        ) : (
+        <div class="homepage-participants-error">
+            <p>Unable to load participant information at this time. Please try again later.</p>
+        </div>
+        )}
+    </div>
+</section>

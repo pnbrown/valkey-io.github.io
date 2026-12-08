@@ -1,0 +1,139 @@
+---
+// Port of templates/index.html
+import { render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import ParticipantCarousel from '../components/ParticipantCarousel.astro';
+import { getPage, getSectionPages, permalink } from '../lib/content';
+import { longDate } from '../lib/home-data';
+
+const page = (await getPage('_index'))!;
+const { Content } = await render(page.entry);
+const extra = page.extra;
+
+// The newest stable release on each major.minor line, newest line first.
+const releases = await getSectionPages('/download/releases/');
+const byDate = [...releases].sort((a, b) => (a.date?.getTime() ?? 0) - (b.date?.getTime() ?? 0)).reverse();
+const seen = new Set<string>();
+const keyed: { version: number; release: (typeof releases)[number] }[] = [];
+for (const c of byDate) {
+  const tag = String(c.extra.tag);
+  if (/-/.test(tag)) continue;
+  const parts = tag.split('.');
+  const line = parts.slice(0, 2).join('.');
+  if (seen.has(line)) continue;
+  seen.add(line);
+  keyed.push({ version: (parseInt(parts[0]) || 0) * 1000 + (parseInt(parts[1]) || 0), release: c });
+}
+const releaseLines = keyed.sort((a, b) => b.version - a.version).map((k) => k.release);
+const latest = releaseLines[0];
+const lineSlug = (tag: string) => tag.split('.').slice(0, 2).join('.').replace(/\./g, '-');
+const linePage = async (tag: string) => {
+  const p = await getPage(`download/versions/${lineSlug(tag)}`);
+  if (!p) throw new Error(`no download/versions page for ${tag}`);
+  return p;
+};
+const latestLinePage = await linePage(String(latest.extra.tag));
+const { Content: LatestHighlights } = await render(latestLinePage.entry);
+const older = await Promise.all(releaseLines.slice(1).map(async (r) => ({ r, lp: await linePage(String(r.extra.tag)) })));
+
+const blogPosts = (await getSectionPages('/blog/')).slice(0, extra.latest_blog_posts);
+---
+
+<Base page={page}>
+{extra.hero && (
+<div class="hero-section">
+    <div class="hero-content">
+        {extra.hero.headings.map((h: string) => <h1 class="hero-heading">{h}</h1>)}
+        <p class="hero-subtitle">
+            {extra.hero.subtitle}
+        </p>
+        <div class="hero-buttons">
+            <a href={extra.hero.button_url} class="hero-button">{extra.hero.button_text}</a>
+            {extra.hero.secondary_button_text && (
+            <a href={extra.hero.secondary_button_url} class="hero-button hero-button-dark">{extra.hero.secondary_button_text}</a>
+            )}
+        </div>
+    </div>
+</div>
+)}
+
+<div class="whats-new-section">
+    <div class="whats-new-inner row">
+        <div class="col col-6">
+            <h3>Latest release</h3>
+            <div class="inner-card">
+                <p class="release-headline">
+                    <a href={permalink(latestLinePage.url)}>Valkey {latest.extra.tag}</a>
+                    <small>Released {longDate(latest.date!)}</small>
+                </p>
+
+                <div class="release-highlights"><LatestHighlights /></div>
+                {latestLinePage.extra.blog_url && (
+                    <a href={latestLinePage.extra.blog_url} class="link-readmore">{latestLinePage.extra.blog_text}</a>
+                )}
+            </div>
+
+            <h3>Latest supported version of past releases</h3>
+            <div class="inner-card">
+                <ul class="list-links-small release-links">
+                    {older.map(({ r, lp }) => (
+                        <li>
+                            <a href={permalink(lp.url)}>Valkey {r.extra.tag}</a>
+                            <small>Released {longDate(r.date!)}</small>
+                        </li>
+                    ))}
+                </ul>
+                <a href="/download/releases/" class="link-readmore">All releases</a>
+            </div>
+        </div>
+        <div class="col col-6">
+            <div class="homepage-blog-heading">
+                <h3>Latest Blog Posts</h3>
+                <a href="/blog/" class="homepage-blog-more">All blog posts</a>
+            </div>
+            <div class="homepage-blog-section">
+                {blogPosts.map((post) => (
+                    <a class="homepage-blog-card" href={permalink(post.url)}>
+                        <h4 class="homepage-blog-card-title">{post.title}</h4>
+                        <p class="homepage-blog-card-meta">{post.date && longDate(post.date)}</p>
+                        <p class="homepage-blog-card-description">{post.description}</p>
+                    </a>
+                ))}
+            </div>
+
+            {extra.sidebar && extra.sidebar.map((cat: any) => (
+                <>
+                    <h3>{cat.title}</h3>
+                    <div class="inner-card">
+                        <ul class="list-links-small">
+                            {cat.links.map((link: any) => <li><a href={link.url}>{link.title}</a></li>)}
+                        </ul>
+                        {cat.more && <a href={cat.more.url} class="link-readmore">{cat.more.title}</a>}
+                    </div>
+                </>
+            ))}
+        </div>
+    </div>
+</div>
+
+<div class="documentation-section">
+    <div class="row">
+        <div class="col">
+            <Content />
+        </div>
+    </div>
+    <div class="row documentation-card-grid">
+        {extra.documentation_cards && extra.documentation_cards.map((card: any) => (
+            <div class="col col-3">
+                <div class="documentation-card">
+                    <h3>{card.title}</h3>
+                    <p>{card.description}</p>
+                    <a class="btn" href={card.button_url}>{card.button_text}</a>
+                </div>
+            </div>
+        ))}
+    </div>
+</div>
+
+<ParticipantCarousel />
+</Base>

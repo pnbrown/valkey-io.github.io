@@ -1,0 +1,63 @@
+---
+// Port of templates/docs-page.html: one topic from valkey-doc/topics. Props: slug (the topic).
+// Rendered by src/pages/topics/[topic].astro.
+import { getEntry } from 'astro:content';
+import DocsLeftAside from '../components/DocsLeftAside.astro';
+import DocsMenu from '../components/DocsMenu.astro';
+import DocsPager from '../components/DocsPager.astro';
+import { getNav, topicLocation } from '../lib/docs-nav';
+import { headingLinks } from '../lib/docs-links';
+import { reviewList } from '../lib/paths.mjs';
+interface Props { slug: string }
+const { slug } = Astro.props;
+
+const entry = (await getEntry('topics', slug))!;
+const frontmatterTitle: string | undefined = entry.data.hasFrontmatter && entry.data.title ? entry.data.title : undefined;
+const nav = await getNav();
+const loc = topicLocation(nav, slug);
+const path = `/topics/${slug}/`;
+const html = headingLinks(entry.rendered?.html ?? '');
+---
+
+<DocsLeftAside url={path} frontmatterTitle={frontmatterTitle}>
+  <nav class="breadcrumbs" aria-label="Breadcrumb" slot="breadcrumbs">
+    <ul class="breadcrumb-list">
+      <li class="breadcrumb-item">
+        <a href="/topics/" class="breadcrumb-link">Topics</a>
+      </li>
+      {
+        loc.section && loc.landing !== slug && (
+          <li class="breadcrumb-item">
+            <img src="/img/caret-right.svg" alt="" width="8" height="10" />
+            {loc.landing ? <a href={`/topics/${loc.landing}/`} class="breadcrumb-link">{loc.title}</a> : loc.title}
+          </li>
+        )
+      }
+      <li class="breadcrumb-item breadcrumb-current" aria-current="page">
+        <img src="/img/caret-right.svg" alt="Caret Right Icon" width="8" height="10" />
+        {frontmatterTitle ?? slug.toUpperCase()}
+      </li>
+    </ul>
+  </nav>
+
+  {/* Some topics open with their own heading; the rest get the frontmatter title. */}
+  {frontmatterTitle && !entry.data.startsWithH1 && <h1 class="docs-page-title">{frontmatterTitle}</h1>}
+  {
+    reviewList.includes(path) && (
+      <Fragment>
+        <p>
+          <strong>This page is under review.</strong> The page is likely incorrect, contains invalid links, and/or needs technical review. In the future it may change substantially or be removed entirely.
+        </p>
+        <hr />
+      </Fragment>
+    )
+  }
+  <Fragment set:html={html} />
+  <div class="edit_box">
+    See an error?
+    <a href={`https://github.com/valkey-io/valkey-doc/edit/main/topics/${slug}.md`}>Update this Page on GitHub!</a>
+  </div>
+  <DocsPager slug={slug} />
+
+  <DocsMenu slot="related" current={slug} open={loc.section} />
+</DocsLeftAside>

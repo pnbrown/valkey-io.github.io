@@ -1,0 +1,30 @@
+---
+// Port of templates/author-page.html (extends right-aside.html, inlined here)
+import Base from '../layouts/Base.astro';
+import AuthorPanel from '../components/AuthorPanel.astro';
+import { getSectionPages, permalink, type Page } from '../lib/content';
+import { getBlogPosts } from '../lib/blog';
+interface Props { page: Page }
+const { page } = Astro.props;
+const posts = (await getBlogPosts()).filter((p) => (p.data.authors ?? []).includes(page.slug));
+const others = (await getSectionPages('/authors/')).filter((a) => a.title !== page.title);
+---
+<Base page={page}>
+  <div class="styled-title"></div>
+
+  <div class="width-limiter">
+    <main class="container right-aside">
+      <AuthorPanel authorPage={page} />
+      <h4>Posts by {page.title}</h4>
+      <ul>
+        {posts.map((p) => <li><a href={permalink(p.url)}>{p.title}</a></li>)}
+      </ul>
+    </main>
+    <aside>
+      <h4>Other Authors</h4>
+      <ul>
+        {others.map((a) => <li><a href={permalink(a.url)}>{a.title}</a></li>)}
+      </ul>
+    </aside>
+  </div>
+</Base>

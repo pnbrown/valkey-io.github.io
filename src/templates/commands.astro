@@ -1,0 +1,152 @@
+---
+// Port of templates/commands.html: the command reference (/commands/).
+import fs from 'node:fs';
+import DocsLeftAside from '../components/DocsLeftAside.astro';
+import DocsMenu from '../components/DocsMenu.astro';
+import { getCommands } from '../lib/docs-nav';
+import { permalink, type Page } from '../lib/content';
+import { paths } from '../lib/paths.mjs';
+interface Props { page: Page }
+const { page } = Astro.props;
+
+let groupDescriptions: Record<string, { display?: string; description?: string }> = {};
+try {
+  groupDescriptions = JSON.parse(fs.readFileSync(paths.groupsJson, 'utf8'));
+} catch {}
+
+const commands = [...(await getCommands()).values()];
+const entries = commands
+  .filter((e) => e.data.command)
+  .map((e) => ({
+    display: e.data.command.container ? `${e.data.command.container} ${e.data.name}` : (e.data.name as string),
+    href: permalink(`/commands/${e.id}/`),
+    summary: e.data.command.summary as string | undefined,
+    group: (e.data.command.group ?? '') as string,
+    deprecated: !!e.data.command.replaced_by,
+  }));
+const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+const grouped = new Map<string, typeof entries>();
+for (const e of entries) grouped.set(e.group, [...(grouped.get(e.group) ?? []), e]);
+const groupNames = [...grouped.keys()].sort(cmp);
+---
+
+<DocsLeftAside page={page}>
+  <nav class="breadcrumbs" aria-label="Breadcrumb" slot="breadcrumbs">
+    <ul class="breadcrumb-list">
+      <li class="breadcrumb-item">
+        <a href="/topics/" class="breadcrumb-link">Topics</a>
+      </li>
+      <li class="breadcrumb-item breadcrumb-current" aria-current="page">
+        <img src="/img/caret-right.svg" alt="Caret Right Icon" width="8" height="10" />
+        Commands
+      </li>
+    </ul>
+  </nav>
+
+  <h1 class="docs-page-title">Command Reference</h1>
+  {commands.length === 0 && <strong>No command pages found.</strong>}
+
+  <!-- command search box -->
+  <div class="search-container">
+    <label>Search Commands:</label>
+    <input type="text" id="search-box" placeholder="Search commands..." onkeyup="searchCommands()" />
+  </div>
+
+  <!-- No results message -->
+  <div id="no-results-message" class="no-results-message" style="display: none;">
+    <span>&lt;/&gt;</span>
+    <h4>We couldn't find any results matching your search</h4>
+    <p>Check your spelling or try different keywords</p>
+  </div>
+
+  {
+    groupNames.map((groupName) => {
+      const key = groupName.replace(/_/g, '-');
+      return (
+        <div class="command-group">
+          <h2 id={key}>
+            {groupDescriptions[key]?.display}
+            <span>{groupDescriptions[key]?.description}</span>
+          </h2>
+          {grouped
+            .get(groupName)!
+            .sort((a, b) => cmp(a.display, b.display))
+            .map((entry) => (
+              <div class="command-entry">
+                {entry.deprecated && (
+                  <a href={`${entry.href}#deprecation-advice`} class="deprecated-notice">deprecated</a>
+                )}
+                <code><a href={entry.href}>{entry.display}</a></code>{' '}{entry.summary}
+              </div>
+            ))}
+          <div class="command-group-meta">
+            <small><a href="#top">Back to top</a></small>
+          </div>
+        </div>
+      );
+    })
+  }
+
+  <script is:inline>
+    function searchCommands() {
+      var input = document.getElementById('search-box').value.toLowerCase();
+      var groups = document.querySelectorAll('.command-group');
+      var noResultsMessage = document.getElementById('no-results-message');
+      var totalVisible = 0;
+
+      groups.forEach(function (group) {
+        var items = group.querySelectorAll('.command-entry');
+        var found = false;
+        items.forEach(function (item) {
+          var text = item.querySelector('code a').innerText.toLowerCase();
+          if (text.includes(input)) {
+            item.style.display = '';
+            found = true;
+            totalVisible++;
+          } else {
+            item.style.display = 'none';
+          }
+        });
+        group.style.display = found ? '' : 'none';
+      });
+
+      // Show/hide no results message based on search results
+      noResultsMessage.style.display = totalVisible === 0 ? 'block' : 'none';
+    }
+  </script>
+
+  <script is:inline>
+    document.addEventListener('DOMContentLoaded', function () {
+      document.getElementById('search-box').focus();
+    });
+  </script>
+
+  <Fragment slot="related">
+    <DocsMenu onCommandReference={true} />
+    <script is:inline>
+      // The menu marks "All commands" as the current page. If the URL points to a
+      // command category (e.g. /commands/#hash), mark that category's link instead.
+      (function () {
+        function markCurrent() {
+          var links = document.querySelectorAll('.docs-menu a[href^="/commands/"]');
+          var target = '/commands/' + window.location.hash;
+          var found = Array.prototype.some.call(links, function (a) {
+            return a.getAttribute('href') === target;
+          });
+          if (!found) target = '/commands/';
+          links.forEach(function (a) {
+            if (a.getAttribute('href') === target) {
+              a.classList.add('docs-menu-current');
+              a.setAttribute('aria-current', target === '/commands/' ? 'page' : 'location');
+            } else {
+              a.classList.remove('docs-menu-current');
+              a.removeAttribute('aria-current');
+            }
+          });
+        }
+        markCurrent();
+        window.addEventListener('hashchange', markCurrent);
+      })();
+    </script>
+  </Fragment>
+</DocsLeftAside>

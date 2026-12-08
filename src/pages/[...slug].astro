@@ -1,0 +1,36 @@
+---
+// Generic route for everything in content/. It picks the component the way Zola picked a template:
+// the page's own `template`, else the section's `page_template` (for a section: its `template`).
+// Template names keep their Zola spelling ("blog.html" -> src/templates/blog.astro).
+import { render } from 'astro:content';
+import { getPages, templateFor, type Page } from '../lib/content';
+
+export async function getStaticPaths() {
+  const pages = await getPages();
+  const templates = import.meta.glob('../templates/*.astro', { eager: true }) as Record<string, any>;
+  const out = [];
+  for (const page of pages) {
+    // `render = false` sections produce no page (Zola's taxonomy / section render flag)
+    if (page.isSection && page.data.render === false) continue;
+    if (page.url === '/') continue; // handled by pages/index.astro
+    const name = ((await templateFor(page)) ?? 'fullwidth.html').replace(/\.html$/, '');
+    const mod = templates[`../templates/${name}.astro`];
+    if (!mod) { console.warn(`[todo] no src/templates/${name}.astro for ${page.id}`); continue; }
+    out.push({
+      params: { slug: page.url.replace(/^\/|\/$/g, '') },
+      props: { id: page.id, template: name },
+    });
+  }
+  return out;
+}
+const { id, template } = Astro.props as { id: string; template: string };
+const pages = await getPages();
+const page = pages.find((p) => p.id === id)!;
+const templates = import.meta.glob('../templates/*.astro', { eager: true }) as Record<string, any>;
+const Template = templates[`../templates/${template}.astro`].default;
+const { Content, headings } = await render(page.entry);
+---
+
+<Template page={page} headings={headings}>
+  <Content />
+</Template>

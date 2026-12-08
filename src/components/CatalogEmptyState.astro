@@ -1,0 +1,13 @@
+---
+// Port of templates/macros/catalog.html: catalog.empty_state
+interface Props { noun: string }
+const { noun } = Astro.props;
+---
+
+<div class="empty-state" data-empty-state hidden>
+  <p class="empty-msg">No {noun} match your current search and filters.</p>
+  <ul class="empty-recovery" data-recovery>
+    <li><button type="button" data-recover="clear-filters">Clear filters</button></li>
+    <li><button type="button" data-recover="clear-search">Clear search</button></li>
+  </ul>
+</div>
